@@ -117,8 +117,7 @@ delete from public.sellers where is_sample and owner_id is null;
 
 These come later, each with its own guide:
 
-- **Payments (Stripe Connect):** buyers pay in the app and makers get paid out.
-  Today buyers pay the maker at hand-off.
+- **Payments (Stripe Connect):** see [STRIPE.md](STRIPE.md).
 - **Real street maps and address search (Mapbox).** Today the map is a simple
   drawing centered on the buyer's town.
 - **Item photos** (Supabase Storage). Today items show a simple illustration.

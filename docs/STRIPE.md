@@ -1,0 +1,126 @@
+# Turning on card payments (Stripe Connect)
+
+This guide is written for the shop owner, not a developer. Do it in **test
+mode** first. Nothing real is charged in test mode.
+
+## How payments work in Handed Local
+
+1. A maker connects Stripe from their **Seller hub** (name, a few identity
+   details, and the bank account for payouts). Until a maker does this, buyers
+   pay that maker at hand-off, as before.
+2. A buyer requests an item from a maker who takes cards. The buyer's card is
+   **held** (authorized), not charged. Only then does the maker see the request.
+3. The maker declines, or the buyer cancels: the hold is released and the
+   buyer isn't charged.
+4. The maker taps **Handed over**: the card is charged. Stripe sends the maker
+   the total minus Handed Local's fee (10% unless you change it). Stripe's own
+   processing fee (about 2.9% + 30¢ in the US) comes out of Handed Local's fee.
+
+A card hold lasts about 7 days, so card requests can be for at most 6 days ahead.
+
+## Keys: what's safe and what's secret
+
+| Key | Looks like | Where it goes | Secret? |
+| --- | --- | --- | --- |
+| Stripe publishable key | `pk_test_…` | Vercel | No, it's public |
+| Stripe secret key | `sk_test_…` | Vercel only | **Yes** |
+| Stripe webhook signing secret | `whsec_…` | Vercel only | **Yes** |
+| Supabase secret key | `sb_secret_…` | Vercel only | **Yes** |
+
+Never paste a secret key into chat, email, GitHub or a document. If one leaks,
+"roll" (replace) it in Stripe or Supabase and update Vercel.
+
+---
+
+## Part 1. Set up Stripe Connect (test mode)
+
+1. Sign in at [dashboard.stripe.com](https://dashboard.stripe.com). Make sure
+   **Test mode** is on (the toggle or "Sandbox" at the top).
+2. In the search bar, type **Connect** and open it. Click **Get started**.
+3. When asked how your platform works, choose **Marketplace** (buyers pay
+   through your platform and you pay out sellers).
+4. Finish the **platform profile** questions. When Stripe asks who covers
+   losses and fees for connected accounts, choose **your platform**
+   (Handed Local). The app sets up accounts this way, with the Express dashboard.
+
+## Part 2. Run the database update (Supabase)
+
+1. Open [`supabase/migrations/0002_payments.sql`](../supabase/migrations/0002_payments.sql)
+   on GitHub and click **Copy raw file**.
+2. In Supabase, open **SQL Editor → New query**, paste, click **Run**.
+3. You should see **Success. No rows returned.**
+
+(New projects don't need this step: `setup.sql` already includes it.)
+
+## Part 3. Copy your Supabase secret key
+
+1. In Supabase, open **Project Settings → API Keys**.
+2. Under **Secret keys**, click **+ Add new secret key**, name it `vercel`,
+   and copy it. It starts with `sb_secret_`.
+3. Don't save it anywhere else. You'll paste it straight into Vercel in Part 5.
+
+## Part 4. Create the Stripe webhook
+
+This lets Stripe tell the app when a card is held, charged or released.
+
+1. In Stripe (still in test mode), search **Webhooks** and open
+   **Developers → Webhooks** (sometimes called **Event destinations**).
+2. Click **Add destination** (or **Add endpoint**).
+3. Choose events from **Your account** (not "Connected accounts").
+4. Select these 3 events:
+   - `payment_intent.amount_capturable_updated`
+   - `payment_intent.succeeded`
+   - `payment_intent.canceled`
+5. Choose **Webhook endpoint** and set the URL to
+   `https://www.handedlocal.com/api/stripe/webhook`
+6. Save. Then open the new destination and click **Reveal** next to
+   **Signing secret**. Copy it. It starts with `whsec_`.
+
+## Part 5. Add the keys to Vercel
+
+1. In Vercel, open the **handed-local** project → **Settings → Environment Variables**.
+2. Add each of these (leave "All Environments" ticked):
+
+   | Name | Value |
+   | --- | --- |
+   | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe → Developers → API keys → **Publishable key** (`pk_test_…`) |
+   | `STRIPE_SECRET_KEY` | Stripe → Developers → API keys → **Secret key**, click Reveal (`sk_test_…`) |
+   | `STRIPE_WEBHOOK_SECRET` | the `whsec_…` from Part 4 |
+   | `SUPABASE_SECRET_KEY` | the `sb_secret_…` from Part 3 |
+   | `NEXT_PUBLIC_SITE_URL` | `https://www.handedlocal.com` |
+   | `PLATFORM_FEE_PERCENT` | optional. Your cut, e.g. `10`. Leave it out for 10%. |
+
+3. Go to **Deployments**, open the menu (**⋯**) on the newest one and click
+   **Redeploy**. New keys only take effect after a redeploy.
+
+## Part 6. Try it in test mode
+
+1. On the site, sign in and open **Seller hub**. In **Card payments**, click
+   **Set up payouts with Stripe**.
+2. Stripe's test onboarding opens. Use Stripe's test values: phone
+   `000 000 0000`, SMS code `000000`, SSN last 4 `0000`, date of birth
+   `01/01/1901`, routing `110000000`, account `000123456789`. Any address works.
+3. Back in the hub, the card should say **You're taking card payments**.
+4. In a private browser window, sign up as a second person and request an
+   item from your shop. Pay with test card `4242 4242 4242 4242`, any future
+   date, any 3-digit code, any ZIP.
+5. In your hub, accept the request, then tap **Handed over**. In Stripe →
+   **Payments**, the payment shows as succeeded, with a transfer to your
+   connected account.
+
+## Part 7. Going live (later)
+
+When you're ready for real money:
+
+1. In Stripe, turn off test mode and finish activating your account
+   (business details and bank account for Handed Local's own earnings).
+2. Repeat Part 4 in live mode (the live webhook has its own `whsec_…`).
+3. In Vercel, replace the three Stripe values with the live ones
+   (`pk_live_…`, `sk_live_…`, live `whsec_…`) and redeploy.
+4. Makers set up payouts again in live mode. Test-mode connections don't carry over.
+
+## Refunds
+
+After a hand-off, refund from Stripe → **Payments** → the payment → **Refund**.
+On these payments Stripe offers to also take the maker's share back from their
+account and to return your fee. Choose what's fair for that case.

@@ -44,6 +44,7 @@ function freshState(): DemoState {
     id: s.slug,
     ownerId: null,
     isSample: false,
+    acceptsCards: false,
     products: s.products.map((p, i) => ({ ...p, id: `${s.slug}-${i}`, sellerId: s.slug, isActive: true })),
   }));
   const addresses: Record<string, string> = {};
@@ -99,6 +100,7 @@ export function createDemoStore(): DataStore {
     const showAddress = r.mine && r.method === "pickup" && (r.status === "accepted" || r.status === "ready");
     return {
       ...r,
+      paymentStatus: "none",
       sellerSlug: s.slug,
       sellerName: s.name,
       product,
@@ -155,6 +157,7 @@ export function createDemoStore(): DataStore {
         createdAt: Date.now(),
       });
       save();
+      return { requestId: st.requests[st.requests.length - 1].id };
     },
     async myRequests() {
       return load().requests.filter((r) => r.mine).sort(byNewest).map(view);
@@ -210,7 +213,7 @@ export function createDemoStore(): DataStore {
         offersPickup: input.offersPickup, pickupArea: "", pickupDays: ["Sat"],
         pickupHours: input.offersPickup ? "Sat 10am–1pm" : "",
         offersDropoff: input.offersDropoff, dropoffMiles: 5, dropoffBaseCents: 200, dropoffPerMileCents: 50,
-        views: 0, isSample: false,
+        views: 0, isSample: false, acceptsCards: false,
         products: [{
           id: `${slug}-0`, sellerId: slug, name: input.firstItemName, priceCents: input.firstItemPriceCents,
           category: input.category, artKind: ART_FOR_CATEGORY[input.category] ?? "gift",

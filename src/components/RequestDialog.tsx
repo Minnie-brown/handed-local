@@ -2,10 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { ProductArt } from "./ProductArt";
-import { isLive, useApp } from "@/lib/store-context";
+import { isLive, paymentsOn, useApp } from "@/lib/store-context";
 import type { Method, Product, Seller, Viewer } from "@/lib/types";
 import { canDrop, dayOf, dropFeeCents, errorText, miles, money, nextDay, today } from "@/lib/util";
+
+// Loaded only when a buyer actually pays by card, so Stripe's script never loads otherwise.
+const PayStep = dynamic(() => import("./PayStep").then((m) => m.PayStep), { ssr: false });
 
 export function RequestDialog({
   seller: s, product: p, viewer, onClose,
@@ -31,6 +35,9 @@ export function RequestDialog({
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [pay, setPay] = useState<{ requestId: string; clientSecret: string } | null>(null);
+  const byCard = paymentsOn && s.acceptsCards;
+  const maxDate = byCard ? today(6) : today(90);
 
   useEffect(() => {
     ref.current?.showModal();
@@ -39,6 +46,7 @@ export function RequestDialog({
   const slots = method === "pickup" ? (s.pickupHours ? s.pickupHours.split(" · ") : ["Any time"]) : ["Morning", "Afternoon", "Evening"];
   useEffect(() => setSlot(slots[0]), [method]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const tooFar = date > maxDate;
   const badDay = method === "pickup" && s.pickupDays.length > 0 && !s.pickupDays.includes(dayOf(date || today(1)));
   const f = method === "dropoff" ? fee : 0;
   const q = Math.max(1, qty || 1);
@@ -55,11 +63,24 @@ export function RequestDialog({
     setBusy(true);
     setErr(null);
     try {
-      await store.createRequest({
+      const res = await store.createRequest({
         productId: p.id, qty: q, method, date, slot, note: note.trim(),
         buyerName: name.trim(), buyerTown: town, buyerLat: area.lat, buyerLng: area.lng,
         dropoffAddress: addr.trim(),
       });
+      if (res.clientSecret) {
+        setPay({ requestId: res.requestId, clientSecret: res.clientSecret });
+        return;
+      }
+      sent();
+    } catch (e) {
+      setErr(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function sent() {
       onClose();
       toast(
         store.mode === "demo" ? (
@@ -68,11 +89,6 @@ export function RequestDialog({
           <>Request sent to {s.name}. You&apos;ll see their reply in <Link href="/requests">My requests</Link>.</>
         ),
       );
-    } catch (e) {
-      setErr(errorText(e));
-    } finally {
-      setBusy(false);
-    }
   }
 
   return (
@@ -85,7 +101,18 @@ export function RequestDialog({
         </div>
         <button className="x" aria-label="Close" onClick={onClose}>×</button>
       </div>
-      {!viewer.signedIn ? (
+      {pay ? (
+        <PayStep
+          clientSecret={pay.clientSecret}
+          requestId={pay.requestId}
+          totalCents={p.priceCents * q + f}
+          sellerName={s.name}
+          onDone={async () => {
+            await store.payments?.sync(pay.requestId).catch(() => {});
+            sent();
+          }}
+        />
+      ) : !viewer.signedIn ? (
         <div className="db f">
           <p style={{ margin: 0 }}>Sign in to send {s.name} a request. It takes a minute, and it lets the maker reply to you.</p>
           <Link className="btn hot" href={`/login?next=/shop/${s.slug}`}>Sign in or create an account</Link>
@@ -108,8 +135,9 @@ export function RequestDialog({
           </div>
           <div className="row">
             <label>Quantity<input type="number" min={1} max={20} value={qty} onChange={(e) => setQty(+e.target.value)} /></label>
-            <label>Date<input type="date" min={today()} value={date} onChange={(e) => setDate(e.target.value)} /></label>
+            <label>Date<input type="date" min={today()} max={maxDate} value={date} onChange={(e) => setDate(e.target.value)} /></label>
           </div>
+          {tooFar && <p className="meta" style={{ margin: 0, color: "var(--no)" }}>Card payments can be held for up to 6 days. Pick a date by {maxDate}.</p>}
           {badDay && <p className="meta" style={{ margin: 0, color: "var(--no)" }}>{s.name} does pickups on {s.pickupDays.join(", ")}. Pick one of those days.</p>}
           <label>
             Time
@@ -137,10 +165,14 @@ export function RequestDialog({
             <div><b>Total</b><b>{money(p.priceCents * q + f)}</b></div>
             <div className="save"><span>You skip shipping of about {money(ship)}</span><span>save {money(Math.max(0, ship - f))}</span></div>
           </div>
-          <p className="meta" style={{ margin: 0 }}>Pay the maker at hand-off. The maker has to accept before anything is final.</p>
+          <p className="meta" style={{ margin: 0 }}>
+            {byCard
+              ? "Next, your card is held (not charged). You're only charged when the maker hands it over. Card requests can be up to 6 days out."
+              : "Pay the maker at hand-off. The maker has to accept before anything is final."}
+          </p>
           {err && <div className="err">{err}</div>}
-          <button className="btn hot" type="submit" disabled={!method || badDay || busy || sampleOnly}>
-            {busy ? "Sending…" : `Send request to ${s.name}`}
+          <button className="btn hot" type="submit" disabled={!method || badDay || tooFar || busy || sampleOnly}>
+            {busy ? "Sending…" : byCard ? "Continue to payment" : `Send request to ${s.name}`}
           </button>
         </form>
       )}

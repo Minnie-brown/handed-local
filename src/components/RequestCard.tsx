@@ -16,6 +16,18 @@ const LABEL = {
   cancelled: "Cancelled",
 } as const;
 
+const PAY_BUYER: Record<string, string> = {
+  awaiting: "Payment not finished. Cancel this and send a new request to try again.",
+  authorized: "Card held. You're charged when the maker hands it over.",
+  captured: "Paid by card.",
+  canceled: "Card hold released. You weren't charged.",
+};
+const PAY_SELLER: Record<string, string> = {
+  authorized: "Paid by card and held. You're paid when you tap Handed over.",
+  captured: "Paid by card.",
+  canceled: "Card hold released. Collect payment in person if you hand it over.",
+};
+
 export function RequestCard({ r, forSeller }: { r: RequestView; forSeller: boolean }) {
   const { store, toast } = useApp();
   const [msg, setMsg] = useState("");
@@ -86,6 +98,12 @@ export function RequestCard({ r, forSeller }: { r: RequestView; forSeller: boole
         </div>
         {forSeller && r.method === "dropoff" && r.dropoffAddress && r.status !== "declined" && r.status !== "cancelled" && (
           <div className="note"><b>Drop-off at:</b> {r.dropoffAddress}</div>
+        )}
+        {r.paymentStatus !== "none" && (forSeller ? PAY_SELLER : PAY_BUYER)[r.paymentStatus] && (
+          <div className="note"><b>Payment:</b> {(forSeller ? PAY_SELLER : PAY_BUYER)[r.paymentStatus]}</div>
+        )}
+        {forSeller && r.paymentStatus === "none" && r.status !== "declined" && r.status !== "cancelled" && (
+          <div className="meta">Buyer pays you at hand-off.</div>
         )}
         {r.note && <div className="note"><b>{forSeller ? "Buyer" : "You"}:</b> {r.note}</div>}
         {r.sellerReply && <div className="note"><b>{forSeller ? "You" : r.sellerName}:</b> {r.sellerReply}</div>}

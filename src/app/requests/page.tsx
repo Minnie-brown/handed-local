@@ -11,6 +11,12 @@ export default function MyRequestsPage() {
   const { data, error } = useLoad(async (s) => ({ viewer: await s.getViewer(), mine: await s.myRequests() }));
   const unseen = data?.mine.some((r) => !r.buyerSeen);
 
+  // Coming back from a card check that needed a redirect (rare): record the hold.
+  useEffect(() => {
+    const paid = new URLSearchParams(window.location.search).get("paid");
+    if (paid) store.payments?.sync(paid).catch(() => {});
+  }, [store]);
+
   useEffect(() => {
     if (unseen) {
       const t = setTimeout(() => store.markMyRequestsSeen().catch(() => {}), 1500);
