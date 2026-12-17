@@ -1,6 +1,8 @@
 -- Security rule checks. Run with scripts/test-db.sh against a throwaway local Postgres.
 -- Lines marked "expect" should print an error; that error is the rule working.
 \set ON_ERROR_STOP 0
+insert into sellers (slug, name, town, lat, lng, is_sample) values ('sample-shop','Sample Shop','Keansburg',40.4418,-74.1301,true);
+insert into products (seller_id, name, price_cents) select id, 'Candle', 2200 from sellers where slug='sample-shop';
 insert into auth.users (id, email, raw_user_meta_data) values
  ('00000000-0000-0000-0000-00000000000a','alice@x','{"display_name":"Alice"}'),
  ('00000000-0000-0000-0000-00000000000b','bob@x','{"display_name":"Bob B."}'),
@@ -9,7 +11,7 @@ select id, display_name from profiles order by id;
 
 \echo '--- anon'
 set role anon;
-select count(*) as anon_sellers from sellers;
+select count(*) as anon_sellers_expect_2 from sellers;
 select count(*) as anon_products from products;
 select * from requests;          -- expect permission denied
 select * from seller_private;    -- expect permission denied
@@ -29,7 +31,7 @@ reset role;
 
 \echo '--- bob requests'
 set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
-select create_request((select p.id from products p join sellers s on s.id=p.seller_id where s.slug='bayshore' limit 1),1,'pickup',current_date+3,'','','Bob','Hazlet',40.42,-74.17,''); -- sample shop error
+select create_request((select p.id from products p join sellers s on s.id=p.seller_id where s.slug='sample-shop' limit 1),1,'pickup',current_date+3,'','','Bob','Hazlet',40.42,-74.17,''); -- sample shop error
 select create_request((select p.id from products p join sellers s on s.id=p.seller_id where s.slug='alice-shop'),1,'dropoff',current_date+1,'Evening','','Bob','Far',40.0,-74.5,'9 Far Rd'); -- too far
 select create_request((select p.id from products p join sellers s on s.id=p.seller_id where s.slug='alice-shop'),1,'dropoff',current_date+1,'Evening','','Bob','Keyport',40.4332,-74.1998,''); -- needs address
 select create_request((select p.id from products p join sellers s on s.id=p.seller_id where s.slug='alice-shop'),2,'dropoff',current_date+1,'Evening','hi','Bob','Keyport',40.4332,-74.1998,'8 Front St') is not null as dropoff_ok;

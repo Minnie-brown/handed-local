@@ -43,7 +43,7 @@ export function RequestDialog({
   const f = method === "dropoff" ? fee : 0;
   const q = Math.max(1, qty || 1);
   const ship = p.shipCents;
-  const sampleOnly = isLive && s.isSample;
+  const sampleOnly = isLive && (s.isSample || !s.ownerId);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -92,7 +92,7 @@ export function RequestDialog({
         </div>
       ) : (
         <form className="db f" onSubmit={submit}>
-          {sampleOnly && <div className="err">This is a sample shop, so it can&apos;t take real requests yet.</div>}
+          {sampleOnly && <div className="err">This shop isn&apos;t taking requests yet. Check back soon.</div>}
           {!method && <div className="card empty">{s.name} doesn&apos;t reach {town} yet and has no pickup. Try a closer area.</div>}
           <div className="opt">
             <label>

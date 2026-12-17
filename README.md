@@ -29,7 +29,7 @@ and notifications are next (see the end of SETUP.md).
 | | Demo mode | Live mode |
 | --- | --- | --- |
 | When | No Supabase keys set | `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` set |
-| Data | Sample data in the browser's localStorage | Shared Supabase Postgres database |
+| Data | LULILY Designs and sample requests in the browser's localStorage | Shared Supabase Postgres database |
 | Accounts | You're a buyer and can act as any shop | Real sign-up and sign-in |
 
 ## Run it on a computer
@@ -53,7 +53,7 @@ npm run dev                  # open http://localhost:3000
     in `seller_private`, readable only by the owner and by buyers with an
     accepted pickup.
   - Requests can't be written directly. `create_request()` checks pickup days,
-    drop-off range and sample shops and works out the fee on the server;
+    drop-off range and unclaimed shops and works out the fee on the server;
     `update_request_status()` allows only valid steps for the right person.
 - `src/lib/types.ts` defines one `DataStore` interface with two versions:
   `demo-store.ts` (localStorage) and `live-store.ts` (Supabase).
@@ -63,7 +63,7 @@ src/app/             pages: browse (/), /shop/[slug], /requests, /hub, /join, /l
 src/components/      map, request dialog, request card, header, item art
 src/lib/             data stores, sample data, helpers
 supabase/migrations/ database tables, rules and functions
-supabase/seed.sql    sample shops (generated)
+supabase/seed.sql    LULILY Designs starter shop (generated)
 supabase/setup.sql   migrations + seed in one file to paste into Supabase (generated)
 supabase/tests/      security rule checks for a local Postgres
 scripts/             seed generator, database test runner

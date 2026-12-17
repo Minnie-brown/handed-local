@@ -28,10 +28,10 @@ You need a Supabase project first. If you don't have one, sign up free at
    the error text (not your keys) and send it to Claude.
 
 To check it worked: click **Table Editor** in the sidebar. You should see
-`sellers` with 12 sample shops and `products` with their items.
+`sellers` with one shop, LULILY Designs, and `products` with its 6 items.
 
-> Run `setup.sql` only once. If you need to re-add sample shops later, run
-> `supabase/seed.sql` instead. It skips shops that already exist.
+> Run `setup.sql` only once. If you need to re-add the LULILY starter shop
+> later, run `supabase/seed.sql` instead. It skips shops that already exist.
 
 ## Part 2. Copy your two public values
 
@@ -77,18 +77,17 @@ This makes sign-up emails link back to your site instead of `localhost`.
 
 1. Open your site and click **Sign in → Create account**. Confirm the email
    Supabase sends you.
-2. Click **Find makers → Join as a maker** to create your own shop, or ask
-   Claude to connect the sample LULILY Designs shop to your account (see below).
+2. Connect the LULILY Designs shop to your account (see below).
 3. In **Seller hub**, set your exact pickup address. Only buyers you accept
    will ever see it.
 4. To test the buyer side, sign up a second account in a private browser
    window and send your shop a request.
 
-### Claiming the LULILY Designs sample shop
+### Claiming the LULILY Designs shop
 
-The sample LULILY shop has no owner yet. After you've created your account,
-run this in the Supabase **SQL Editor**, with your sign-up email in place of
-the example:
+The LULILY Designs starter shop has no owner yet, so it can't take requests.
+After you've created your account, run this in the Supabase **SQL Editor**,
+with your sign-up email in place of the example:
 
 ```sql
 update public.sellers
@@ -102,12 +101,14 @@ on conflict do nothing;
 
 Then open **Seller hub** and it will be yours.
 
-### Removing the other sample shops before launch
+### If you set up before December 17, 2026
 
-When real makers have joined, remove the samples in the **SQL Editor**:
+An earlier version of `setup.sql` also added 11 made-up sample shops. Remove
+them in the **SQL Editor**. This deletes only shops marked as samples that
+nobody owns, so LULILY Designs and any real maker stay:
 
 ```sql
-delete from public.sellers where is_sample;
+delete from public.sellers where is_sample and owner_id is null;
 ```
 
 ---

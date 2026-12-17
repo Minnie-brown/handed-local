@@ -10,7 +10,7 @@ export function Footer() {
         <span>
           {isLive
             ? "Pay the maker at hand-off. Exact pickup spots are shared only after a maker accepts."
-            : "Demo mode. All makers, buyers and requests are sample data except LULILY Designs, shown as an example shop. Nothing is charged or sent."}
+            : "Demo mode. The buyers and requests are sample data. Nothing is charged or sent."}
         </span>
         {store.resetDemo && (
           <button

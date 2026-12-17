@@ -43,7 +43,7 @@ function freshState(): DemoState {
     ...s,
     id: s.slug,
     ownerId: null,
-    isSample: s.slug !== "lulily-designs",
+    isSample: false,
     products: s.products.map((p, i) => ({ ...p, id: `${s.slug}-${i}`, sellerId: s.slug, isActive: true })),
   }));
   const addresses: Record<string, string> = {};
@@ -64,7 +64,6 @@ function freshState(): DemoState {
       req({ id: "r1", sellerId: "lulily-designs", productId: "lulily-designs-0", qty: 1, method: "pickup", date: nextDay(["Wed"]), slot: "Wed 4–7pm", buyerName: "Dana R.", mine: false, buyerTown: "Holmdel", note: "Gift for my niece, can you add a bow?", status: "pending", feeCents: 0, sellerReply: "", createdAt: now - 36e5 }),
       req({ id: "r2", sellerId: "lulily-designs", productId: "lulily-designs-2", qty: 2, method: "dropoff", date: today(2), slot: "Evening", buyerName: "Marcus T.", mine: false, buyerTown: "Keyport", note: "", dropoffAddress: "8 Front St, Keyport", status: "pending", feeCents: 400, sellerReply: "", createdAt: now - 72e5 }),
       req({ id: "r3", sellerId: "lulily-designs", productId: "lulily-designs-1", qty: 1, method: "pickup", date: nextDay(["Sat"]), slot: "Sat 10am–2pm", buyerName: "Priya S.", mine: false, buyerTown: "Aberdeen", note: "Size M please", status: "accepted", feeCents: 0, sellerReply: "See you Saturday! Look for the pink bin by the door.", createdAt: now - 864e5 }),
-      req({ id: "r4", sellerId: "bayshore", productId: "bayshore-0", qty: 1, method: "dropoff", date: today(2), slot: "Afternoon", buyerName: "You", mine: true, buyerTown: "Hazlet", note: "", dropoffAddress: "12 Maple Ave, Hazlet", status: "accepted", feeCents: 400, sellerReply: "Dropping off Saturday afternoon, I'll text when outside.", createdAt: now - 5e7 }),
     ],
   };
 }
