@@ -1,0 +1,224 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { ProductArt } from "@/components/ProductArt";
+import { RequestCard } from "@/components/RequestCard";
+import { CATEGORIES } from "@/lib/sample-data";
+import { useApp, useLoad } from "@/lib/store-context";
+import { DAYS, type Seller } from "@/lib/types";
+import { dropFeeCents, errorText, money } from "@/lib/util";
+
+const HUB_KEY = "handedLocal.hubShop";
+
+export default function HubPage() {
+  const { store } = useApp();
+  const [pick, setPick] = useState<string | null>(null);
+  useEffect(() => setPick(localStorage.getItem(HUB_KEY)), []);
+
+  const { data, error } = useLoad(async (s) => {
+    const viewer = await s.getViewer();
+    const shops = viewer.signedIn ? await s.myShops() : [];
+    const shop = shops.find((x) => x.id === pick) ?? shops.find((x) => x.slug === "lulily-designs") ?? shops[0] ?? null;
+    const requests = shop ? await s.shopRequests(shop.id) : [];
+    const address = shop ? await s.privatePickupAddress(shop.id) : "";
+    return { viewer, shops, shop, requests, address };
+  }, [pick]);
+
+  if (error) return <div className="err">{error}</div>;
+  if (!data) return <div className="card loading">Loading your shop…</div>;
+  if (!data.viewer.signedIn)
+    return <div className="card empty"><Link href="/login?next=/hub">Sign in</Link> to manage your shop.</div>;
+  if (!data.shop)
+    return (
+      <div className="card empty">
+        You don&apos;t have a shop yet. <Link href="/join">Join as a maker</Link> to show up on the map.
+      </div>
+    );
+
+  const s = data.shop;
+  const rs = data.requests;
+  const g = (sts: string[]) => rs.filter((r) => sts.includes(r.status));
+  const done = g(["accepted", "ready", "completed"]);
+  const skipped = done.reduce((t, r) => t + r.product.shipCents, 0);
+  const sales = g(["completed"]).reduce((t, r) => t + r.itemPriceCents * r.qty + r.feeCents, 0);
+  const past = g(["completed", "declined", "cancelled"]);
+
+  return (
+    <>
+      <div className="ctl">
+        {store.mode === "demo" ? (
+          <label>
+            You&apos;re signed in as
+            <select
+              value={s.id}
+              onChange={(e) => {
+                setPick(e.target.value);
+                localStorage.setItem(HUB_KEY, e.target.value);
+              }}
+            >
+              {data.shops.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+          </label>
+        ) : (
+          <h2 className="sec" style={{ margin: 0 }}>{s.name}</h2>
+        )}
+        <Link className="btn alt" href={`/shop/${s.slug}`}>View my public shop</Link>
+      </div>
+      <div className="stats">
+        <div><b>{s.views}</b><span>shop views</span></div>
+        <div><b>{g(["pending"]).length}</b><span>new requests to answer</span></div>
+        <div><b>{done.length}</b><span>local orders accepted</span></div>
+        <div><b>{money(skipped)}</b><span>shipping your buyers skipped</span></div>
+        {sales > 0 && <div><b>{money(sales)}</b><span>handed over</span></div>}
+      </div>
+      <div className="cols">
+        <div>
+          <h2 className="sec">New requests</h2>
+          <div className="list">
+            {g(["pending"]).map((r) => <RequestCard key={r.id} r={r} forSeller />)}
+            {!g(["pending"]).length && <div className="card empty">You&apos;re all caught up.</div>}
+          </div>
+          <h2 className="sec" style={{ marginTop: 20 }}>Upcoming hand-offs</h2>
+          <div className="list">
+            {g(["accepted", "ready"]).map((r) => <RequestCard key={r.id} r={r} forSeller />)}
+            {!g(["accepted", "ready"]).length && <div className="card empty">Nothing scheduled.</div>}
+          </div>
+          {past.length > 0 && (
+            <>
+              <h2 className="sec" style={{ marginTop: 20 }}>Past</h2>
+              <div className="list">{past.map((r) => <RequestCard key={r.id} r={r} forSeller />)}</div>
+            </>
+          )}
+        </div>
+        <div style={{ display: "grid", gap: 18 }}>
+          <Settings key={s.id} s={s} address={data.address} />
+          <Items key={`items-${s.id}`} s={s} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Settings({ s, address }: { s: Seller; address: string }) {
+  const { store, toast } = useApp();
+  const [v, setV] = useState({
+    offersPickup: s.offersPickup,
+    pickupArea: s.pickupArea,
+    pickupAddress: address,
+    pickupDays: s.pickupDays,
+    pickupHours: s.pickupHours,
+    offersDropoff: s.offersDropoff,
+    dropoffMiles: s.dropoffMiles || 5,
+    dropoffBase: s.dropoffBaseCents / 100,
+    dropoffPer: s.dropoffPerMileCents / 100,
+  });
+  const [busy, setBusy] = useState(false);
+  const set = (patch: Partial<typeof v>) => setV((o) => ({ ...o, ...patch }));
+  const example = dropFeeCents({ ...s, dropoffBaseCents: Math.round(v.dropoffBase * 100), dropoffPerMileCents: Math.round(v.dropoffPer * 100) }, 5);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await store.updateSettings(s.id, {
+        offersPickup: v.offersPickup,
+        pickupArea: v.pickupArea.trim(),
+        pickupAddress: v.pickupAddress.trim(),
+        pickupDays: v.pickupDays,
+        pickupHours: v.pickupHours.trim(),
+        offersDropoff: v.offersDropoff,
+        dropoffMiles: v.dropoffMiles,
+        dropoffBaseCents: Math.round((v.dropoffBase || 0) * 100),
+        dropoffPerMileCents: Math.round((v.dropoffPer || 0) * 100),
+      });
+      toast("Settings saved. Buyers see the new hours and range right away.");
+    } catch (err) {
+      toast(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="card f" onSubmit={save}>
+      <h2 className="sec" style={{ margin: 0 }}>How you hand things over</h2>
+      <label className="chk"><input type="checkbox" checked={v.offersPickup} onChange={(e) => set({ offersPickup: e.target.checked })} /> Offer pickup</label>
+      <label>Pickup area (everyone sees this)<input value={v.pickupArea} onChange={(e) => set({ pickupArea: e.target.value })} placeholder="Porch pickup near Main St" /></label>
+      <label>Exact pickup address (only buyers you accept see this)<input value={v.pickupAddress} onChange={(e) => set({ pickupAddress: e.target.value })} placeholder="12 Maple Ave, side door" /></label>
+      <div>
+        <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>Pickup days</div>
+        <div className="days">
+          {DAYS.map((d) => (
+            <label key={d}>
+              <input
+                type="checkbox"
+                checked={v.pickupDays.includes(d)}
+                onChange={(e) => set({ pickupDays: e.target.checked ? DAYS.filter((x) => x === d || v.pickupDays.includes(x)) : v.pickupDays.filter((x) => x !== d) })}
+              />
+              {d}
+            </label>
+          ))}
+        </div>
+      </div>
+      <label>Pickup hours shown to buyers<input value={v.pickupHours} onChange={(e) => set({ pickupHours: e.target.value })} placeholder="Sat 10am–2pm" /></label>
+      <label className="chk"><input type="checkbox" checked={v.offersDropoff} onChange={(e) => set({ offersDropoff: e.target.checked })} /> Offer drop-off</label>
+      <label>Drop-off range: <span>{v.dropoffMiles} mi</span><input type="range" min={1} max={25} value={v.dropoffMiles} onChange={(e) => set({ dropoffMiles: +e.target.value })} /></label>
+      <div className="row">
+        <label>Base fee ($)<input type="number" min={0} step={0.5} value={v.dropoffBase} onChange={(e) => set({ dropoffBase: +e.target.value })} /></label>
+        <label>Per mile ($)<input type="number" min={0} step={0.1} value={v.dropoffPer} onChange={(e) => set({ dropoffPer: +e.target.value })} /></label>
+      </div>
+      <p className="meta" style={{ margin: 0 }}>Example: a buyer 5 miles away pays <b>{money(example)}</b> for drop-off.</p>
+      <button className="btn" type="submit" disabled={busy}>{busy ? "Saving…" : "Save settings"}</button>
+    </form>
+  );
+}
+
+function Items({ s }: { s: Seller }) {
+  const { store, toast } = useApp();
+  const [name, setName] = useState("");
+  const [price, setPrice] = useState("");
+  const [cat, setCat] = useState(s.categories[0] ?? CATEGORIES[0]);
+
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    const cents = Math.round(parseFloat(price) * 100);
+    if (!name.trim() || !(cents > 0)) {
+      toast("Add a name and a price for the item.");
+      return;
+    }
+    try {
+      await store.addProduct(s.id, { name: name.trim(), priceCents: cents, category: cat });
+      setName("");
+      setPrice("");
+      toast("Item added to your shop.");
+    } catch (err) {
+      toast(errorText(err));
+    }
+  }
+
+  return (
+    <div className="card f">
+      <h2 className="sec" style={{ margin: 0 }}>Your items</h2>
+      <div className="items">
+        {s.products.map((p) => (
+          <div key={p.id} className={`item ${p.isActive ? "" : "off"}`}>
+            <ProductArt kind={p.artKind} color={p.artColor} bg={p.artBg} imageUrl={p.imageUrl} />
+            <div><b>{p.name}</b><div className="meta">{money(p.priceCents)}{p.isActive ? "" : " · hidden"}</div></div>
+            <button className="btn alt small" onClick={() => store.setProductActive(p.id, !p.isActive).catch((e) => toast(errorText(e)))}>
+              {p.isActive ? "Hide" : "Show"}
+            </button>
+          </div>
+        ))}
+      </div>
+      <form className="f" onSubmit={add}>
+        <div className="row">
+          <label>New item<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Teacup candle" /></label>
+          <label>Price ($)<input type="number" min={1} step={0.01} value={price} onChange={(e) => setPrice(e.target.value)} placeholder="20" /></label>
+        </div>
+        <label>Category<select value={cat} onChange={(e) => setCat(e.target.value)}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></label>
+        <button className="btn alt" type="submit">Add item</button>
+      </form>
+    </div>
+  );
+}

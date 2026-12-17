@@ -1,0 +1,155 @@
+export type Method = "pickup" | "dropoff";
+export type Status = "pending" | "accepted" | "ready" | "completed" | "declined" | "cancelled";
+export type StatusAction = "accept" | "decline" | "ready" | "complete" | "cancel";
+
+export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+
+export interface Place {
+  label: string;
+  lat: number;
+  lng: number;
+}
+
+export interface Product {
+  id: string;
+  sellerId: string;
+  name: string;
+  priceCents: number;
+  category: string;
+  artKind: string;
+  artColor: string;
+  artBg: string;
+  imageUrl?: string | null;
+  shipCents: number;
+  isActive: boolean;
+}
+
+/** Public shop info. Location is approximate; the exact pickup address is private. */
+export interface Seller {
+  id: string;
+  slug: string;
+  ownerId: string | null;
+  name: string;
+  town: string;
+  lat: number;
+  lng: number;
+  color: string;
+  categories: string[];
+  bio: string;
+  offersPickup: boolean;
+  pickupArea: string;
+  pickupDays: string[];
+  pickupHours: string;
+  offersDropoff: boolean;
+  dropoffMiles: number;
+  dropoffBaseCents: number;
+  dropoffPerMileCents: number;
+  views: number;
+  isSample: boolean;
+  products: Product[];
+}
+
+export interface SampleSeller
+  extends Omit<Seller, "id" | "ownerId" | "isSample" | "products"> {
+  products: Omit<Product, "id" | "sellerId" | "isActive">[];
+}
+
+export interface RequestView {
+  id: string;
+  sellerId: string;
+  sellerSlug: string;
+  sellerName: string;
+  product: Product;
+  buyerName: string;
+  buyerTown: string;
+  qty: number;
+  method: Method;
+  date: string; // YYYY-MM-DD
+  slot: string;
+  note: string;
+  dropoffAddress: string;
+  itemPriceCents: number;
+  feeCents: number;
+  status: Status;
+  sellerReply: string;
+  buyerSeen: boolean;
+  createdAt: number;
+  /** Only filled for the buyer once a pickup is accepted. */
+  pickupAddress?: string | null;
+}
+
+export interface NewRequest {
+  productId: string;
+  qty: number;
+  method: Method;
+  date: string;
+  slot: string;
+  note: string;
+  buyerName: string;
+  buyerTown: string;
+  buyerLat: number;
+  buyerLng: number;
+  dropoffAddress: string;
+}
+
+export interface HandoffSettings {
+  offersPickup: boolean;
+  pickupArea: string;
+  pickupAddress: string;
+  pickupDays: string[];
+  pickupHours: string;
+  offersDropoff: boolean;
+  dropoffMiles: number;
+  dropoffBaseCents: number;
+  dropoffPerMileCents: number;
+}
+
+export interface NewShop {
+  name: string;
+  town: string;
+  lat: number;
+  lng: number;
+  category: string;
+  bio: string;
+  firstItemName: string;
+  firstItemPriceCents: number;
+  offersPickup: boolean;
+  offersDropoff: boolean;
+}
+
+export interface NewProduct {
+  name: string;
+  priceCents: number;
+  category: string;
+}
+
+export interface Viewer {
+  signedIn: boolean;
+  userId: string | null;
+  email: string | null;
+  displayName: string;
+}
+
+export interface DataStore {
+  mode: "demo" | "live";
+  getViewer(): Promise<Viewer>;
+  listSellers(): Promise<Seller[]>;
+  getSeller(slug: string): Promise<Seller | null>;
+  recordView(sellerId: string): Promise<void>;
+  createRequest(input: NewRequest): Promise<void>;
+  myRequests(): Promise<RequestView[]>;
+  markMyRequestsSeen(): Promise<void>;
+  /** Shops the viewer can manage. Demo: every shop. Live: the one they own. */
+  myShops(): Promise<Seller[]>;
+  shopRequests(sellerId: string): Promise<RequestView[]>;
+  privatePickupAddress(sellerId: string): Promise<string>;
+  setStatus(requestId: string, action: StatusAction, reply?: string): Promise<void>;
+  updateSettings(sellerId: string, settings: HandoffSettings): Promise<void>;
+  createShop(input: NewShop): Promise<Seller>;
+  addProduct(sellerId: string, input: NewProduct): Promise<void>;
+  setProductActive(productId: string, active: boolean): Promise<void>;
+  signOut(): Promise<void>;
+  resetDemo?(): void;
+  /** Called after any change so screens can reload. Returns an unsubscribe function. */
+  subscribe(cb: () => void): () => void;
+}
