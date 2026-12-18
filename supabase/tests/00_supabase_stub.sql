@@ -1,4 +1,4 @@
--- Stand-in for the parts of Supabase the schema relies on (auth.users, auth.uid(), roles).
+do $$ begin create role anon nologin; exception when duplicate_object then null; end $$; do $$ begin create role authenticated nologin; exception when duplicate_object then null; end $$; do $$ begin create role service_role nologin; exception when duplicate_object then null; end $$;
 -- Used only for testing on a plain Postgres. Never run this on a real Supabase project.
 do $$ begin create role anon nologin; exception when duplicate_object then null; end $$; do $$ begin create role authenticated nologin; exception when duplicate_object then null; end $$;
 grant usage on schema public to anon, authenticated;

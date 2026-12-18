@@ -121,6 +121,7 @@ setups don't need them because `setup.sql` already includes everything.
 | --- | --- |
 | Card payments | [`supabase/migrations/0002_payments.sql`](../supabase/migrations/0002_payments.sql) |
 | Maker photos | [`supabase/migrations/0003_photos.sql`](../supabase/migrations/0003_photos.sql) |
+| Server access for payments | [`supabase/migrations/0004_server_grants.sql`](../supabase/migrations/0004_server_grants.sql) |
 
 ---
 
