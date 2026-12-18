@@ -97,7 +97,7 @@ export function RequestDialog({
         <ProductArt kind={p.artKind} color={p.artColor} bg={p.artBg} imageUrl={p.imageUrl} />
         <div>
           <h3>{p.name}</h3>
-          <div style={{ color: "#e9d6f2" }}>{s.name} · {d.toFixed(1)} mi away</div>
+          <div style={{ color: "var(--mute)" }}>{s.name} · {d.toFixed(1)} mi away</div>
         </div>
         <button className="x" aria-label="Close" onClick={onClose}>×</button>
       </div>
