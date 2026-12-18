@@ -22,6 +22,17 @@ export class HttpError extends Error {
   }
 }
 
+/** Names (never values) of the server settings card payments still need. */
+export function missingPaymentSettings(): string[] {
+  const m: string[] = [];
+  if (!SUPABASE_URL) m.push("NEXT_PUBLIC_SUPABASE_URL");
+  if (!SUPABASE_PUBLIC_KEY) m.push("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
+  if (!SUPABASE_SECRET_KEY) m.push("SUPABASE_SECRET_KEY");
+  if (!STRIPE_SECRET_KEY) m.push("STRIPE_SECRET_KEY");
+  if (!STRIPE_WEBHOOK_SECRET) m.push("STRIPE_WEBHOOK_SECRET");
+  return m;
+}
+
 export function paymentsConfigured(): boolean {
   return Boolean(SUPABASE_URL && SUPABASE_PUBLIC_KEY && SUPABASE_SECRET_KEY && STRIPE_SECRET_KEY);
 }

@@ -146,7 +146,7 @@ export interface DataStore {
   /** Card payments (live mode with Stripe only). */
   payments?: {
     sync(requestId: string): Promise<void>;
-    status(): Promise<{ configured: boolean; connected: boolean; active: boolean }>;
+    status(): Promise<{ configured: boolean; connected: boolean; active: boolean; missing?: string[] }>;
     onboardingUrl(): Promise<string>;
     dashboardUrl(): Promise<string>;
   };

@@ -35,7 +35,9 @@ export default function HubPage() {
   if (!data.shop)
     return (
       <div className="card empty">
-        You don&apos;t have a shop yet. <Link href="/join">Join as a maker</Link> to show up on the map.
+        You&apos;re signed in as {data.viewer.email ?? data.viewer.displayName}, and this account doesn&apos;t have a shop yet.{" "}
+        {store.mode === "live" && <>If you&apos;re the owner of an existing shop, it still needs to be linked to this email (see docs/SETUP.md, &quot;Claiming the LULILY Designs shop&quot;). </>}
+        Or <Link href="/join">join as a maker</Link> to start a new shop.
       </div>
     );
 
