@@ -3,10 +3,11 @@
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type {
-  DataStore, HandoffSettings, NewProduct, NewRequest, NewShop, Product,
+  AdminShop, DataStore, HandoffSettings, NewProduct, NewRequest, NewShop, Product,
   RequestView, Seller, StatusAction, Viewer,
 } from "./types";
 import { ART_FOR_CATEGORY, SHOP_COLORS, slugify } from "./util";
+import { shopIsOpen } from "./plan";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Row = Record<string, any>;
@@ -54,6 +55,11 @@ const toSeller = (s: Row): Seller => ({
   isSample: s.is_sample,
   acceptsCards: Boolean(s.accepts_cards),
   photoUrl: s.photo_url ?? null,
+  reviewStatus: s.review_status ?? "approved",
+  reviewNote: s.review_note ?? "",
+  planStatus: s.plan_status ?? "exempt",
+  trialEndsAt: s.trial_ends_at ?? null,
+  isOpen: shopIsOpen(s.review_status ?? "approved", s.plan_status ?? "exempt", s.trial_ends_at ?? null),
   products: ((s.products ?? []) as Row[]).map(toProduct),
 });
 
@@ -125,18 +131,23 @@ export function createLiveStore(url: string, key: string, payments = false): Dat
     mode: "live",
     async getViewer(): Promise<Viewer> {
       const user = (await sb.auth.getSession()).data.session?.user;
-      if (!user) return { signedIn: false, userId: null, email: null, displayName: "" };
-      const prof = await sb.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
+      if (!user) return { signedIn: false, userId: null, email: null, displayName: "", isAdmin: false };
+      const [prof, admin] = await Promise.all([
+        sb.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
+        sb.rpc("is_admin"),
+      ]);
       return {
         signedIn: true,
         userId: user.id,
         email: user.email ?? null,
         displayName: prof.data?.display_name || (user.email ?? "").split("@")[0],
+        isAdmin: admin.data === true,
       };
     },
     async listSellers() {
       const rows = check(await sb.from("sellers").select(SELLER_COLS).eq("is_listed", true).order("position", { referencedTable: "products" }));
-      return (rows as Row[]).map(toSeller);
+      // Owners and admins can also read pending shops; the map shows only open ones.
+      return (rows as Row[]).map(toSeller).filter((s) => s.isOpen);
     },
     async getSeller(slug) {
       const row = check(await sb.from("sellers").select(SELLER_COLS).eq("slug", slug).order("position", { referencedTable: "products" }).maybeSingle());
@@ -221,6 +232,7 @@ export function createLiveStore(url: string, key: string, payments = false): Dat
         art_kind: ART_FOR_CATEGORY[i.category] ?? "gift", art_color: color, art_bg: "#f4ecf7",
       }));
       check(await sb.from("seller_private").insert({ seller_id: row.id, pickup_address: "" }));
+      check(await sb.from("seller_applications").insert({ seller_id: row.id, links: i.links, process: i.process }));
       notify();
       return toSeller({ ...row, products: [] });
     },
@@ -252,6 +264,19 @@ export function createLiveStore(url: string, key: string, payments = false): Dat
       check(await sb.from("sellers").update({ photo_url: url }).eq("id", sellerId));
       notify();
     },
+    async listAllShops() {
+      const rows = check(await sb.rpc("admin_shops")) as Row[];
+      return rows.map((r): AdminShop => ({
+        id: r.id, slug: r.slug, name: r.name, town: r.town, bio: r.bio, categories: r.categories ?? [],
+        photoUrl: r.photo_url, reviewStatus: r.review_status, reviewNote: r.review_note,
+        planStatus: r.plan_status, trialEndsAt: r.trial_ends_at, createdAt: r.created_at,
+        ownerEmail: r.owner_email, links: r.links, process: r.process, productCount: Number(r.product_count),
+      }));
+    },
+    async reviewShop(sellerId, decision, note) {
+      check(await sb.rpc("review_shop", { p_seller_id: sellerId, p_decision: decision, p_note: note }));
+      notify();
+    },
     async signOut() {
       await sb.auth.signOut();
       notify();
@@ -265,6 +290,16 @@ export function createLiveStore(url: string, key: string, payments = false): Dat
           status: () => api("/api/stripe/status"),
           onboardingUrl: async () => (await api<{ url: string }>("/api/stripe/connect")).url,
           dashboardUrl: async () => (await api<{ url: string }>("/api/stripe/dashboard")).url,
+        }
+      : undefined,
+    billing: payments
+      ? {
+          checkoutUrl: async () => (await api<{ url: string }>("/api/billing/checkout")).url,
+          portalUrl: async () => (await api<{ url: string }>("/api/billing/portal")).url,
+          async sync() {
+            await api("/api/billing/sync");
+            notify();
+          },
         }
       : undefined,
     subscribe(cb) {

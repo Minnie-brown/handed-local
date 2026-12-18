@@ -33,6 +33,7 @@ export default function ShopPage() {
   return (
     <>
       {back}
+      {!s.isOpen && <div className="preview">Preview: buyers can&apos;t see this shop yet. It appears on the map once it&apos;s approved and on a free month or the Maker plan.</div>}
       <div className="shophead">
         <div>
           <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
@@ -65,10 +66,10 @@ export default function ShopPage() {
             <ProductArt kind={p.artKind} color={p.artColor} bg={p.artBg} imageUrl={p.imageUrl} alt={p.name} />
             <div className="in">
               <h4>{p.name}</h4>
-              <div className="meta">Shipping would be about {money(p.shipCents)}</div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: "auto" }}>
+              <div className="meta">Skips about {money(p.shipCents)} shipping</div>
+              <div className="buy">
                 <span className="price">{money(p.priceCents)}</span>
-                <button className="btn hot" onClick={() => setReq(p)}>Request</button>
+                <button className="btn small" onClick={() => setReq(p)}>Request</button>
               </div>
             </div>
           </div>

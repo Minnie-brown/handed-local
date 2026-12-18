@@ -72,6 +72,9 @@ This lets Stripe tell the app when a card is held, charged or released.
    - `payment_intent.amount_capturable_updated`
    - `payment_intent.succeeded`
    - `payment_intent.canceled`
+   - `customer.subscription.created`
+   - `customer.subscription.updated`
+   - `customer.subscription.deleted`
 5. Choose **Webhook endpoint** and set the URL to
    `https://www.handedlocal.com/api/stripe/webhook`
 6. Save. Then open the new destination and click **Reveal** next to
@@ -109,13 +112,34 @@ This lets Stripe tell the app when a card is held, charged or released.
    **Payments**, the payment shows as succeeded, with a transfer to your
    connected account.
 
+## Part 6b. The Maker plan ($19.99 a month)
+
+Makers get 3 free months from the day you approve them, then $19.99 a month.
+In the Seller hub they tap **Add a card**, which opens a Stripe checkout page.
+Stripe keeps the rest of their free months as a trial, then charges monthly.
+
+One-time setup in Stripe (test mode first):
+
+1. Make sure the webhook from Part 4 also has the three
+   `customer.subscription.…` events. To add them: **Developers → Webhooks →**
+   your endpoint **→ ⋯ → Update details → Select events**.
+2. Go to **Settings → Billing → Customer portal** and click **Save** (the
+   defaults are fine). This is the page makers use to change their card or
+   cancel. Turn on "Customers can cancel subscriptions" if it's off.
+
+Test it: approve a test shop on the Review shops page, sign in as that maker,
+tap **Add a card** in the Seller hub, and pay with `4242 4242 4242 4242`. The
+plan box should say "Free until …" and "Your card is saved". You'll find the
+subscription in Stripe under **Billing → Subscriptions**.
+
 ## Part 7. Going live (later)
 
 When you're ready for real money:
 
 1. In Stripe, turn off test mode and finish activating your account
    (business details and bank account for Handed Local's own earnings).
-2. Repeat Part 4 in live mode (the live webhook has its own `whsec_…`).
+2. Repeat Part 4 in live mode (the live webhook has its own `whsec_…`), and
+   save the Customer portal settings in live mode too (Part 6b, step 2).
 3. In Vercel, replace the three Stripe values with the live ones
    (`pk_live_…`, `sk_live_…`, live `whsec_…`) and redeploy.
 4. Makers set up payouts again in live mode. Test-mode connections don't carry over.

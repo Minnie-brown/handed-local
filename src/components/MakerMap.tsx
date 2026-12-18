@@ -40,6 +40,19 @@ export function MakerMap({
   const water = COAST.map(([a, g]) => `${X(g).toFixed(1)},${Y(a).toFixed(1)}`).join(" ");
   const sellerTowns = new Set(sellers.map((x) => x.town));
 
+  // Town names, skipping any that would overlap "You", a maker pin, or a name already drawn.
+  const taken: [number, number, number][] = [[W / 2, H / 2 + 8, 40]];
+  sellers.forEach((sl) => taken.push([X(sl.lng), Y(sl.lat) - 8, 30]));
+  const townLabels: [string, number, number][] = [];
+  for (const [n, a, g] of TOWNS) {
+    if (sellerTowns.has(n)) continue;
+    const x = X(g), y = Y(a) + 4, half = n.length * 3.4;
+    if (x < half || x > W - half || y < 14 || y > H - 6) continue;
+    if (taken.some(([tx, ty, th]) => Math.abs(tx - x) < th + half && Math.abs(ty - y) < 16)) continue;
+    taken.push([x, y, half]);
+    townLabels.push([n, x, y]);
+  }
+
   return (
     <svg id="map" ref={ref} role="img" aria-label={`Map of makers near ${center.label}`}>
       <rect width={W} height={H} fill="var(--land)" />
@@ -52,12 +65,9 @@ export function MakerMap({
           <text x={W / 2 + 4} y={H / 2 - r * s + 14} fontSize="12" fill="var(--mute)">{+r.toFixed(1)} mi</text>
         </g>
       ))}
-      {TOWNS.filter((t) => !sellerTowns.has(t[0])).map(([n, a, g]) => {
-        const x = X(g), y = Y(a);
-        return x > -40 && x < W + 40 && y > 0 && y < H ? (
-          <text key={n} x={x} y={y + 22} textAnchor="middle" fontSize="12" fill="var(--mute)" opacity=".8">{n}</text>
-        ) : null;
-      })}
+      {townLabels.map(([n, x, y]) => (
+        <text key={n} x={x} y={y} textAnchor="middle" fontSize="12" fill="var(--mute)" opacity=".8">{n}</text>
+      ))}
       {sellers.map((sl) => {
         const on = visible.has(sl.id), sel = selected === sl.id;
         return (

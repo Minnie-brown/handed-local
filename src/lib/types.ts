@@ -1,6 +1,8 @@
 export type Method = "pickup" | "dropoff";
 export type Status = "pending" | "accepted" | "ready" | "completed" | "declined" | "cancelled";
 export type PaymentStatus = "none" | "awaiting" | "authorized" | "captured" | "canceled";
+export type ReviewStatus = "pending" | "approved" | "rejected";
+export type PlanStatus = "none" | "trialing" | "active" | "past_due" | "canceled" | "exempt";
 export type StatusAction = "accept" | "decline" | "ready" | "complete" | "cancel";
 
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
@@ -49,11 +51,19 @@ export interface Seller {
   isSample: boolean;
   acceptsCards: boolean;
   photoUrl?: string | null;
+  /** Juried: shops appear to buyers only once approved. */
+  reviewStatus: ReviewStatus;
+  reviewNote: string;
+  planStatus: PlanStatus;
+  /** End of the free months (ISO time), set when the shop is approved. */
+  trialEndsAt: string | null;
+  /** Approved and on a free month or a paid plan: buyers can see it and send requests. */
+  isOpen: boolean;
   products: Product[];
 }
 
 export interface SampleSeller
-  extends Omit<Seller, "id" | "ownerId" | "isSample" | "acceptsCards" | "photoUrl" | "products"> {
+  extends Omit<Seller, "id" | "ownerId" | "isSample" | "acceptsCards" | "photoUrl" | "products" | "reviewStatus" | "reviewNote" | "planStatus" | "trialEndsAt" | "isOpen"> {
   products: Omit<Product, "id" | "sellerId" | "isActive">[];
 }
 
@@ -119,6 +129,30 @@ export interface NewShop {
   firstItemPriceCents: number;
   offersPickup: boolean;
   offersDropoff: boolean;
+  /** For the jury: website, Instagram, Etsy and so on. */
+  links: string;
+  /** For the jury: what they make and how. */
+  process: string;
+}
+
+/** One shop as the admin review page sees it. */
+export interface AdminShop {
+  id: string;
+  slug: string;
+  name: string;
+  town: string;
+  bio: string;
+  categories: string[];
+  photoUrl: string | null;
+  reviewStatus: ReviewStatus;
+  reviewNote: string;
+  planStatus: PlanStatus;
+  trialEndsAt: string | null;
+  createdAt: string;
+  ownerEmail: string | null;
+  links: string;
+  process: string;
+  productCount: number;
 }
 
 export interface NewProduct {
@@ -133,6 +167,7 @@ export interface Viewer {
   userId: string | null;
   email: string | null;
   displayName: string;
+  isAdmin: boolean;
 }
 
 export interface DataStore {
@@ -150,6 +185,15 @@ export interface DataStore {
     onboardingUrl(): Promise<string>;
     dashboardUrl(): Promise<string>;
   };
+  /** Maker plan billing (live mode with Stripe only). */
+  billing?: {
+    checkoutUrl(): Promise<string>;
+    portalUrl(): Promise<string>;
+    sync(): Promise<void>;
+  };
+  /** Admin review of new shops. */
+  listAllShops(): Promise<AdminShop[]>;
+  reviewShop(sellerId: string, decision: ReviewStatus, note: string): Promise<void>;
   myRequests(): Promise<RequestView[]>;
   markMyRequestsSeen(): Promise<void>;
   /** Shops the viewer can manage. Demo: every shop. Live: the one they own. */
