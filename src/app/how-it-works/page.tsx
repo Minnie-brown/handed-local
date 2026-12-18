@@ -50,7 +50,7 @@ export default function HowItWorks() {
             <li><b>Accept the requests you want.</b> Your exact address stays private until you accept.</li>
             <li><b>Get paid at hand-off.</b> Card payments go straight to your bank through Stripe.</li>
           </ol>
-          <Link className="btn dark" href="/join">Join as a maker</Link>
+          <Link className="btn" href="/join">Join as a maker</Link>
         </section>
       </div>
 

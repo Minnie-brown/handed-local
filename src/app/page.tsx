@@ -14,6 +14,9 @@ import { canDrop, dropFeeCents, miles, money } from "@/lib/util";
 
 type Mode = "any" | "pickup" | "dropoff";
 const FILTER_KEY = "handedLocal.filters";
+const RADII = [5, 10, 15, 25];
+// Saved filters from before may hold any number; snap up to the nearest choice.
+const snap = (r: number) => RADII.find((x) => x >= r) ?? RADII[RADII.length - 1];
 
 export default function BrowsePage() {
   const { area } = useApp();
@@ -29,7 +32,7 @@ export default function BrowsePage() {
     try {
       const f = JSON.parse(localStorage.getItem(FILTER_KEY) || "null");
       if (f) {
-        setRadius(f.radius ?? 10);
+        setRadius(snap(f.radius ?? 10));
         setCat(f.cat ?? "All");
         setMode(f.mode ?? "any");
       }
@@ -62,45 +65,47 @@ export default function BrowsePage() {
     document.querySelector(`[data-shop="${id}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   };
 
+  const near = area.label.split(",")[0];
+
   return (
     <>
-      <div className="ctl">
-        <AreaPicker />
-        <label>
-          Within <span>{radius} mi</span>
-          <input type="range" min={2} max={25} step={1} value={radius} onChange={(e) => setRadius(+e.target.value)} style={{ width: 150 }} />
+      <div className="finder">
+        <label className="search">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          <input type="search" aria-label="Search makers and items" placeholder="Search candles, earrings, a town…" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
-        <label className="grow">
-          Search
-          <input type="search" placeholder="Candles, earrings, Red Bank…" value={q} onChange={(e) => setQ(e.target.value)} />
-        </label>
-        <label>
-          How you get it
-          <select value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
-            <option value="any">Pickup or drop-off</option>
-            <option value="pickup">Pickup only</option>
-            <option value="dropoff">Drops off to me</option>
-          </select>
-        </label>
-      </div>
-      <div className="chips" style={{ marginBottom: 14 }}>
-        {["All", ...CATEGORIES].map((c) => (
-          <button key={c} className={`chip ${cat === c ? "on" : ""}`} onClick={() => setCat(c)}>
-            {c}
-          </button>
-        ))}
+        <div className="opts">
+          <AreaPicker />
+          <label>
+            Distance
+            <select value={radius} onChange={(e) => setRadius(+e.target.value)}>
+              {RADII.map((r) => <option key={r} value={r}>Within {r} miles</option>)}
+            </select>
+          </label>
+          <label>
+            How you get it
+            <select value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
+              <option value="any">Pickup or drop-off</option>
+              <option value="pickup">I&apos;ll pick it up</option>
+              <option value="dropoff">Drop it off to me</option>
+            </select>
+          </label>
+        </div>
+        <div className="chips" role="group" aria-label="Category">
+          {["All", ...CATEGORIES].map((c) => (
+            <button key={c} className={`chip ${cat === c ? "on" : ""}`} aria-pressed={cat === c} onClick={() => setCat(c)}>
+              {c}
+            </button>
+          ))}
+        </div>
       </div>
       {error && <div className="err" style={{ marginBottom: 12 }}>{error}</div>}
+      <div className="results-head">
+        <h2>
+          {!sellers && !error ? "Finding makers…" : `${inRange.length} maker${inRange.length === 1 ? "" : "s"} within ${radius} miles of ${near}`}
+        </h2>
+      </div>
       <div className="grid">
-        <div className="mapbox">
-          <MakerMap center={area} radius={radius} sellers={sellers ?? []} visible={visible} selected={sel} onSelect={select} />
-          <div className="maplegend">
-            <span>
-              {inRange.length} maker{inRange.length === 1 ? "" : "s"} within {radius} mi
-            </span>
-            <span>Pins show the neighborhood. Exact spot is shared after a maker accepts.</span>
-          </div>
-        </div>
         <div className="list">
           {!sellers && !error ? (
             <div className="card loading">Finding makers near you…</div>
@@ -109,18 +114,25 @@ export default function BrowsePage() {
               <SellerCard key={s.id} s={s} d={d} selected={sel === s.id} onHover={() => setSel(s.id)} onOpen={() => router.push(`/shop/${s.slug}`)} />
             ))
           ) : (
-            <div className="card empty">No makers match within {radius} miles. Try a wider radius or another category.</div>
+            <div className="card empty">No makers match yet. Try a bigger distance or another category.</div>
           )}
           {list.length > inRange.length && (
-            <p className="meta">{list.length - inRange.length} more match farther away. Widen the radius to see them.</p>
+            <p className="meta">
+              {list.length - inRange.length} more farther away.{" "}
+              <button className="btn alt small" onClick={() => setRadius(RADII[RADII.length - 1])}>Show all</button>
+            </p>
           )}
           <div className="card promo">
             <h3>Make things? Get found by neighbors.</h3>
-            <p style={{ margin: "6px 0 10px" }}>List your shop, set pickup hours and how far you&apos;ll drive, and show up on this map for buyers nearby.</p>
+            <p style={{ margin: "6px 0 12px" }}>List your shop, set your pickup hours and how far you&apos;ll drive, and show up for buyers nearby.</p>
             <Link className="btn" href="/join">
               Join as a maker
             </Link>
           </div>
+        </div>
+        <div className="mapbox">
+          <MakerMap center={area} radius={radius} sellers={sellers ?? []} visible={visible} selected={sel} onSelect={select} />
+          <div className="maplegend">Pins show the neighborhood. The exact spot is shared after a maker accepts.</div>
         </div>
       </div>
     </>
@@ -158,6 +170,7 @@ function SellerCard({ s, d, selected, onHover, onOpen }: { s: Seller; d: number;
             <ProductArt key={p.id} kind={p.artKind} color={p.artColor} bg={p.artBg} imageUrl={p.imageUrl} />
           ))}
         </div>
+        <span className="go">See items →</span>
       </div>
     </article>
   );

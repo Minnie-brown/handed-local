@@ -85,7 +85,7 @@ export function RequestCard({ r, forSeller }: { r: RequestView; forSeller: boole
     <article className="card req">
       <ProductArt kind={p.artKind} color={p.artColor} bg={p.artBg} imageUrl={p.imageUrl} />
       <div>
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+        <div className="top">
           <b>{p.name}{r.qty > 1 ? ` × ${r.qty}` : ""}</b>
           <span className={`st ${r.status}`}>{LABEL[r.status]}</span>
         </div>

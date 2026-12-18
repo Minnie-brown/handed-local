@@ -13,11 +13,28 @@ import { DAYS, type Seller } from "@/lib/types";
 import { dropFeeCents, errorText, money } from "@/lib/util";
 
 const HUB_KEY = "handedLocal.hubShop";
+const TAB_KEY = "handedLocal.hubTab";
+type Tab = "requests" | "items" | "shop";
+const TABS: [Tab, string][] = [["requests", "Requests"], ["items", "Items"], ["shop", "Shop settings"]];
 
 export default function HubPage() {
   const { store } = useApp();
   const [pick, setPick] = useState<string | null>(null);
-  useEffect(() => setPick(localStorage.getItem(HUB_KEY)), []);
+  const [tab, setTab] = useState<Tab>("requests");
+  useEffect(() => {
+    setPick(localStorage.getItem(HUB_KEY));
+    // Coming back from Stripe lands on the payouts card.
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("stripe")) setTab("shop");
+    else {
+      const t = sessionStorage.getItem(TAB_KEY) as Tab | null;
+      if (t && TABS.some(([id]) => id === t)) setTab(t);
+    }
+  }, []);
+  const pickTab = (t: Tab) => {
+    setTab(t);
+    sessionStorage.setItem(TAB_KEY, t);
+  };
 
   const { data, error } = useLoad(async (s) => {
     const viewer = await s.getViewer();
@@ -49,6 +66,9 @@ export default function HubPage() {
   const sales = g(["completed"]).reduce((t, r) => t + r.itemPriceCents * r.qty + r.feeCents, 0);
   const past = g(["completed", "declined", "cancelled"]);
 
+  const pending = g(["pending"]);
+  const upcoming = g(["accepted", "ready"]);
+
   return (
     <>
       <div className="ctl">
@@ -68,41 +88,57 @@ export default function HubPage() {
         ) : (
           <h2 className="sec" style={{ margin: 0 }}>{s.name}</h2>
         )}
-        <Link className="btn alt" href={`/shop/${s.slug}`}>View my public shop</Link>
+        <Link className="btn alt push" href={`/shop/${s.slug}`}>View my public shop</Link>
       </div>
       <div className="stats">
+        <div className={pending.length ? "hl" : ""}><b>{pending.length}</b><span>new requests to answer</span></div>
+        <div><b>{upcoming.length}</b><span>upcoming hand-offs</span></div>
         <div><b>{s.views}</b><span>shop views</span></div>
-        <div><b>{g(["pending"]).length}</b><span>new requests to answer</span></div>
-        <div><b>{done.length}</b><span>local orders accepted</span></div>
-        <div><b>{money(skipped)}</b><span>shipping your buyers skipped</span></div>
-        {sales > 0 && <div><b>{money(sales)}</b><span>handed over</span></div>}
+        <div><b>{money(sales > 0 ? sales : skipped)}</b><span>{sales > 0 ? "handed over" : "shipping your buyers skipped"}</span></div>
       </div>
-      <div className="cols">
-        <div>
-          <h2 className="sec">New requests</h2>
-          <div className="list">
-            {g(["pending"]).map((r) => <RequestCard key={r.id} r={r} forSeller />)}
-            {!g(["pending"]).length && <div className="card empty">You&apos;re all caught up.</div>}
-          </div>
-          <h2 className="sec" style={{ marginTop: 20 }}>Upcoming hand-offs</h2>
-          <div className="list">
-            {g(["accepted", "ready"]).map((r) => <RequestCard key={r.id} r={r} forSeller />)}
-            {!g(["accepted", "ready"]).length && <div className="card empty">Nothing scheduled.</div>}
-          </div>
+      <div className="tabs" role="tablist">
+        {TABS.map(([id, label]) => (
+          <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => pickTab(id)}>
+            {label}
+            {id === "requests" && pending.length ? <span className="n">{pending.length}</span> : null}
+          </button>
+        ))}
+      </div>
+
+      {tab === "requests" && (
+        <div className="panel" role="tabpanel">
+          <section className="group">
+            <h2>New requests</h2>
+            {pending.map((r) => <RequestCard key={r.id} r={r} forSeller />)}
+            {!pending.length && <div className="card empty">You&apos;re all caught up.</div>}
+          </section>
+          <section className="group">
+            <h2>Upcoming hand-offs</h2>
+            {upcoming.map((r) => <RequestCard key={r.id} r={r} forSeller />)}
+            {!upcoming.length && <div className="card empty">Nothing scheduled.</div>}
+          </section>
           {past.length > 0 && (
-            <>
-              <h2 className="sec" style={{ marginTop: 20 }}>Past</h2>
-              <div className="list">{past.map((r) => <RequestCard key={r.id} r={r} forSeller />)}</div>
-            </>
+            <section className="group">
+              <h2>Past</h2>
+              {past.map((r) => <RequestCard key={r.id} r={r} forSeller />)}
+            </section>
           )}
         </div>
-        <div style={{ display: "grid", gap: 18 }}>
-          {store.mode === "live" && <PayoutsCard />}
-          <ShopPhoto key={`photo-${s.id}`} s={s} />
-          <Settings key={s.id} s={s} address={data.address} />
+      )}
+
+      {tab === "items" && (
+        <div className="panel" role="tabpanel">
           <Items key={`items-${s.id}`} s={s} />
         </div>
-      </div>
+      )}
+
+      {tab === "shop" && (
+        <div className="panel" role="tabpanel">
+          <ShopPhoto key={`photo-${s.id}`} s={s} />
+          <Settings key={s.id} s={s} address={data.address} />
+          {store.mode === "live" && <PayoutsCard />}
+        </div>
+      )}
     </>
   );
 }
@@ -150,6 +186,7 @@ function Settings({ s, address }: { s: Seller; address: string }) {
   return (
     <form className="card f" onSubmit={save}>
       <h2 className="sec" style={{ margin: 0 }}>How you hand things over</h2>
+      <div className="subhead" style={{ borderTop: 0, paddingTop: 0 }}>Pickup</div>
       <label className="chk"><input type="checkbox" checked={v.offersPickup} onChange={(e) => set({ offersPickup: e.target.checked })} /> Offer pickup</label>
       <label>Pickup area (everyone sees this)<input value={v.pickupArea} onChange={(e) => set({ pickupArea: e.target.value })} placeholder="Porch pickup near Main St" /></label>
       <label>Exact pickup address (only buyers you accept see this)<input value={v.pickupAddress} onChange={(e) => set({ pickupAddress: e.target.value })} placeholder="12 Maple Ave, side door" /></label>
@@ -169,6 +206,7 @@ function Settings({ s, address }: { s: Seller; address: string }) {
         </div>
       </div>
       <label>Pickup hours shown to buyers<input value={v.pickupHours} onChange={(e) => set({ pickupHours: e.target.value })} placeholder="Sat 10am–2pm" /></label>
+      <div className="subhead">Drop-off</div>
       <label className="chk"><input type="checkbox" checked={v.offersDropoff} onChange={(e) => set({ offersDropoff: e.target.checked })} /> Offer drop-off</label>
       <label>Drop-off range: <span>{v.dropoffMiles} mi</span><input type="range" min={1} max={25} value={v.dropoffMiles} onChange={(e) => set({ dropoffMiles: +e.target.value })} /></label>
       <div className="row">
@@ -230,6 +268,7 @@ function Items({ s }: { s: Seller }) {
           </div>
         ))}
       </div>
+      <div className="subhead">Add a new item</div>
       <form className="f" onSubmit={add}>
         <div className="row">
           <label>New item<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Teacup candle" /></label>
@@ -241,7 +280,7 @@ function Items({ s }: { s: Seller }) {
           <PhotoPicker sellerId={s.id} label={photo ? "Change photo" : "Add a photo (optional)"} onUploaded={setPhoto} />
         </div>
         <label>Category<select value={cat} onChange={(e) => setCat(e.target.value)}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></label>
-        <button className="btn alt" type="submit">Add item</button>
+        <button className="btn" type="submit">Add item</button>
       </form>
     </div>
   );
