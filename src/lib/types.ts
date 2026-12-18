@@ -48,11 +48,12 @@ export interface Seller {
   views: number;
   isSample: boolean;
   acceptsCards: boolean;
+  photoUrl?: string | null;
   products: Product[];
 }
 
 export interface SampleSeller
-  extends Omit<Seller, "id" | "ownerId" | "isSample" | "acceptsCards" | "products"> {
+  extends Omit<Seller, "id" | "ownerId" | "isSample" | "acceptsCards" | "photoUrl" | "products"> {
   products: Omit<Product, "id" | "sellerId" | "isActive">[];
 }
 
@@ -124,6 +125,7 @@ export interface NewProduct {
   name: string;
   priceCents: number;
   category: string;
+  imageUrl?: string | null;
 }
 
 export interface Viewer {
@@ -144,7 +146,7 @@ export interface DataStore {
   /** Card payments (live mode with Stripe only). */
   payments?: {
     sync(requestId: string): Promise<void>;
-    status(): Promise<{ configured: boolean; connected: boolean; active: boolean }>;
+    status(): Promise<{ configured: boolean; connected: boolean; active: boolean; missing?: string[] }>;
     onboardingUrl(): Promise<string>;
     dashboardUrl(): Promise<string>;
   };
@@ -159,6 +161,10 @@ export interface DataStore {
   createShop(input: NewShop): Promise<Seller>;
   addProduct(sellerId: string, input: NewProduct): Promise<void>;
   setProductActive(productId: string, active: boolean): Promise<void>;
+  /** Upload a (already shrunk) photo for a shop and return its public address. */
+  uploadPhoto(sellerId: string, photo: Blob): Promise<string>;
+  setProductPhoto(productId: string, url: string | null): Promise<void>;
+  setShopPhoto(sellerId: string, url: string | null): Promise<void>;
   signOut(): Promise<void>;
   resetDemo?(): void;
   /** Called after any change so screens can reload. Returns an unsubscribe function. */

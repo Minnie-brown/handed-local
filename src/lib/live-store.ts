@@ -53,6 +53,7 @@ const toSeller = (s: Row): Seller => ({
   views: s.views,
   isSample: s.is_sample,
   acceptsCards: Boolean(s.accepts_cards),
+  photoUrl: s.photo_url ?? null,
   products: ((s.products ?? []) as Row[]).map(toProduct),
 });
 
@@ -228,12 +229,27 @@ export function createLiveStore(url: string, key: string, payments = false): Dat
       check(await sb.from("products").insert({
         seller_id: sellerId, name: i.name, price_cents: i.priceCents, category: i.category,
         art_kind: ART_FOR_CATEGORY[i.category] ?? "gift", art_color: s.color, art_bg: "#f4ecf7",
+        image_url: i.imageUrl ?? null,
         position: s.products?.[0]?.count ?? 0,
       }));
       notify();
     },
     async setProductActive(productId, active) {
       check(await sb.from("products").update({ is_active: active }).eq("id", productId));
+      notify();
+    },
+    async uploadPhoto(sellerId, photo) {
+      const path = `${sellerId}/${crypto.randomUUID()}.jpg`;
+      const up = await sb.storage.from("photos").upload(path, photo, { contentType: "image/jpeg", cacheControl: "31536000", upsert: false });
+      if (up.error) throw new Error(up.error.message.includes("row-level security") ? "You can only add photos to your own shop." : up.error.message);
+      return sb.storage.from("photos").getPublicUrl(path).data.publicUrl;
+    },
+    async setProductPhoto(productId, url) {
+      check(await sb.from("products").update({ image_url: url }).eq("id", productId));
+      notify();
+    },
+    async setShopPhoto(sellerId, url) {
+      check(await sb.from("sellers").update({ photo_url: url }).eq("id", sellerId));
       notify();
     },
     async signOut() {

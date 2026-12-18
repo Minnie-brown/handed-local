@@ -17,7 +17,9 @@ plain-language, click-by-click guide.
 - **My requests:** status and the maker's reply. The exact pickup address
   appears only after the maker accepts.
 - **Seller hub:** accept or decline, mark ready, mark handed over; set pickup
-  days, hours, private pickup address, drop-off range and fees; add or hide items.
+  days, hours, private pickup address, drop-off range and fees; add or hide
+  items; upload item photos and a shop photo (shrunk in the browser, stored
+  in Supabase Storage).
 - **Join as a maker** to create a shop.
 - **Accounts** (email and password, or an emailed sign-in link).
 - **Card payments (Stripe Connect):** makers connect Stripe from the Seller
@@ -25,7 +27,7 @@ plain-language, click-by-click guide.
   platform fee. Makers without Stripe are paid at hand-off. See
   [docs/STRIPE.md](docs/STRIPE.md).
 
-Real street maps, photos and notifications are next (see the end of SETUP.md).
+Real street maps and notifications are next (see the end of SETUP.md).
 
 ## Two modes
 

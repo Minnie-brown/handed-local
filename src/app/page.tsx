@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AreaPicker } from "@/components/AreaPicker";
 import { MakerMap } from "@/components/MakerMap";
 import { ProductArt } from "@/components/ProductArt";
+import { ShopAvatar } from "@/components/ShopAvatar";
 import { CATEGORIES } from "@/lib/sample-data";
 import { isLive, useApp, useLoad } from "@/lib/store-context";
 import type { Seller } from "@/lib/types";
@@ -137,7 +138,7 @@ function SellerCard({ s, d, selected, onHover, onOpen }: { s: Seller; d: number;
       onClick={onOpen}
       onKeyDown={(e) => e.key === "Enter" && onOpen()}
     >
-      <div className="av" style={{ background: s.color }}>{s.name[0]}</div>
+      <ShopAvatar s={s} />
       <div>
         <h3>{s.name}</h3>
         <div className="meta">

@@ -6,6 +6,7 @@ import type {
   DataStore, HandoffSettings, NewProduct, NewRequest, NewShop, RequestView,
   Seller, Status, StatusAction, Viewer,
 } from "./types";
+import { blobToDataUrl, shrinkPhoto } from "./image";
 import { ART_FOR_CATEGORY, SHOP_COLORS, dropFeeCents, miles, nextDay, slugify, today } from "./util";
 
 interface DemoRequest {
@@ -230,7 +231,7 @@ export function createDemoStore(): DataStore {
       s.products.push({
         id: `${s.id}-${Date.now()}`, sellerId, name: input.name, priceCents: input.priceCents,
         category: input.category, artKind: ART_FOR_CATEGORY[input.category] ?? "gift",
-        artColor: s.color, artBg: "#f4ecf7", shipCents: 800, isActive: true,
+        artColor: s.color, artBg: "#f4ecf7", shipCents: 800, isActive: true, imageUrl: input.imageUrl ?? null,
       });
       save();
     },
@@ -239,6 +240,25 @@ export function createDemoStore(): DataStore {
         const p = s.products.find((x) => x.id === productId);
         if (p) { p.isActive = active; save(); return; }
       }
+    },
+    async uploadPhoto(_sellerId, photo) {
+      // Demo mode keeps photos in this browser, so store a small copy.
+      const small = await shrinkPhoto(new File([photo], "p.jpg", { type: "image/jpeg" }), 700, 0.8);
+      return blobToDataUrl(small);
+    },
+    async setProductPhoto(productId, url) {
+      for (const s of load().sellers) {
+        const p = s.products.find((x) => x.id === productId);
+        if (p) {
+          p.imageUrl = url;
+          try { save(); } catch { throw new Error("This browser is out of space for demo photos. Reset demo data to clear them."); }
+          return;
+        }
+      }
+    },
+    async setShopPhoto(sellerId, url) {
+      seller(sellerId).photoUrl = url;
+      save();
     },
     async signOut() {},
     resetDemo() {

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useApp } from "@/lib/store-context";
 import { errorText } from "@/lib/util";
 
-type St = { configured: boolean; connected: boolean; active: boolean };
+type St = { configured: boolean; connected: boolean; active: boolean; missing?: string[] };
 
 /** Seller hub: connect a Stripe account so buyers can pay by card. */
 export function PayoutsCard() {
@@ -21,7 +21,18 @@ export function PayoutsCard() {
     if (q) window.history.replaceState(null, "", "/hub");
   }, [pay]);
 
-  if (!pay || (st && !st.configured)) return null;
+  // Not switched on yet: say exactly which Vercel settings are missing (names only).
+  if (!pay || (st && !st.configured)) {
+    const missing = !pay ? ["NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"] : st?.missing ?? [];
+    return (
+      <div className="card f">
+        <h2 className="sec" style={{ margin: 0 }}>Card payments</h2>
+        <p style={{ margin: 0 }}>Card payments aren&apos;t switched on for this site yet. In Vercel → Settings → Environment Variables, add:</p>
+        <ul style={{ margin: 0 }}>{missing.map((m) => <li key={m}><code>{m}</code></li>)}</ul>
+        <p className="meta" style={{ margin: 0 }}>Then redeploy. Check the names are spelled exactly like this. See docs/STRIPE.md, Part 5.</p>
+      </div>
+    );
+  }
 
   async function go(kind: "onboard" | "dashboard") {
     setBusy(true);
