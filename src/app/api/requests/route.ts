@@ -36,7 +36,7 @@ export const POST = handle(async (req: Request) => {
         currency: "usd",
         capture_method: "manual", // hold now, charge at hand-off
         allowed_payment_method_types: ["card"],
-        application_fee_amount: fee,
+        ...(fee > 0 ? { application_fee_amount: fee } : {}),
         transfer_data: { destination: acct.stripe_account_id },
         description: `${r.product?.name ?? "Item"} × ${r.qty} from ${r.seller?.name ?? "a maker"} (Handed Local)`,
         metadata: { request_id: id },

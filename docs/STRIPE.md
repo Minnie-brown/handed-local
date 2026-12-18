@@ -13,8 +13,9 @@ mode** first. Nothing real is charged in test mode.
 3. The maker declines, or the buyer cancels: the hold is released and the
    buyer isn't charged.
 4. The maker taps **Handed over**: the card is charged. Stripe sends the maker
-   the total minus Handed Local's fee (10% unless you change it). Stripe's own
-   processing fee (about 2.9% + 30¢ in the US) comes out of Handed Local's fee.
+   the full total. There's no fee per sale (makers pay the monthly plan instead).
+   Stripe's own processing fee (about 2.9% + 30¢ in the US) is paid by Handed
+   Local's Stripe account.
 
 A card hold lasts about 7 days, so card requests can be for at most 6 days ahead.
 
@@ -88,7 +89,7 @@ This lets Stripe tell the app when a card is held, charged or released.
    | `STRIPE_WEBHOOK_SECRET` | the `whsec_…` from Part 4 |
    | `SUPABASE_SECRET_KEY` | the `sb_secret_…` from Part 3 |
    | `NEXT_PUBLIC_SITE_URL` | `https://www.handedlocal.com` |
-   | `PLATFORM_FEE_PERCENT` | optional. Your cut, e.g. `10`. Leave it out for 10%. |
+   | `PLATFORM_FEE_PERCENT` | optional. Leave it out: there's no fee per sale. Only set it if you later want a cut of each card sale, e.g. `3`. |
 
 3. Go to **Deployments**, open the menu (**⋯**) on the newest one and click
    **Redeploy**. New keys only take effect after a redeploy.

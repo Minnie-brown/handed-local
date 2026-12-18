@@ -10,6 +10,7 @@ const HEROES: Record<string, [React.ReactNode, string]> = {
   "/requests": [<>Your <span>local orders</span></>, "Every pickup and drop-off you've requested, with the maker's reply."],
   "/hub": [<>Seller <span>hub</span></>, "Accept or decline local requests, and set when and how far you'll hand things over."],
   "/join": [<>Make things? <span>Get found</span></>, "List your shop, set pickup hours and how far you'll drive, and show up on the map for buyers nearby."],
+  "/how-it-works": [<>How <span>it works</span></>, "A local marketplace for handmade goods. No shipping, just neighbors."],
   "/login": [<>Welcome <span>in</span></>, "Sign in to send requests to makers, or to run your shop."],
 };
 
@@ -34,6 +35,7 @@ export function Header() {
     ["/", "Find makers", 0],
     ["/requests", "My requests", data?.unseen ?? 0],
     ["/hub", "Seller hub", data?.pending ?? 0],
+    ["/how-it-works", "How it works", 0],
   ];
 
   return (
