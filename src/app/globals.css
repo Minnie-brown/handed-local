@@ -259,3 +259,18 @@ footer .fine{flex:1 1 100%;font-size:13px}
 .faq .card{padding:14px 18px;box-shadow:none}
 .faq summary{font-weight:800;cursor:pointer;min-height:28px}
 .faq p{margin:8px 0 0;color:var(--mute)}
+
+/* Seller hub plan card and admin review */
+.plan{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:20px;border-left:4px solid var(--hot)}
+.plan.wait{background:var(--soft)}
+.plan.bad{border-left-color:var(--no);background:#fff6f7}
+.plan>div:first-child{flex:1 1 380px}
+.plan-act{display:grid;gap:4px;justify-items:start}
+.review{display:grid;gap:10px}
+.review .top{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.review .top h3{font-size:22px}
+.review dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:0;font-size:15px}
+.review dt{font-weight:800;color:var(--mute)}
+.review dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.st.approved{background:#e3f5ec;color:#0d5234}.st.rejected{background:var(--soft);color:var(--mute)}
+.preview{background:var(--pink);color:var(--hotdk);border-radius:var(--r-sm);padding:10px 12px;font-weight:700;margin-bottom:14px}

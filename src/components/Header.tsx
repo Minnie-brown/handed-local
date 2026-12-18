@@ -12,6 +12,7 @@ const HEROES: Record<string, [React.ReactNode, string]> = {
   "/hub": [<>Seller <span>hub</span></>, "Answer requests, manage your items, and set how you hand things over."],
   "/join": [<>Sell on <span>Handed Local</span></>, "List your shop, set your pickup hours and how far you'll drive, and get found by buyers nearby."],
   "/how-it-works": [<>How <span>it works</span></>, "A local marketplace for handmade goods. No shipping, just neighbors."],
+  "/admin": [<>Review <span>shops</span></>, "Approve makers before their shops appear to buyers. Approval starts their free months."],
   "/login": [<>Welcome <span>in</span></>, "Sign in to send requests to makers, or to run your shop."],
 };
 
@@ -22,13 +23,14 @@ export function Header() {
   const [open, setOpen] = useState(false);
   const { data } = useLoad(async (s) => {
     const viewer = await s.getViewer();
-    if (!viewer.signedIn) return { viewer, unseen: 0, pending: 0, hasShop: false };
+    if (!viewer.signedIn) return { viewer, unseen: 0, pending: 0, hasShop: false, toReview: 0 };
     const [mine, shops] = await Promise.all([s.myRequests(), s.myShops()]);
     const unseen = mine.filter((r) => !r.buyerSeen).length;
     // In demo mode you can act as any shop, so only count LULILY's requests.
     const shop = s.mode === "demo" ? shops.find((x) => x.slug === "lulily-designs") : shops[0];
     const pending = shop ? (await s.shopRequests(shop.id)).filter((r) => r.status === "pending").length : 0;
-    return { viewer, unseen, pending, hasShop: shops.length > 0 };
+    const toReview = viewer.isAdmin ? (await s.listAllShops()).filter((x) => x.reviewStatus === "pending").length : 0;
+    return { viewer, unseen, pending, toReview, hasShop: shops.length > 0 };
   });
 
   // Close the phone menu whenever the page changes.
@@ -44,7 +46,8 @@ export function Header() {
   if (signedIn) links.push(["/requests", "My requests", data?.unseen ?? 0]);
   if (data?.hasShop) links.push(["/hub", "Seller hub", data?.pending ?? 0]);
   links.push(["/how-it-works", "How it works", 0]);
-  const badge = (data?.unseen ?? 0) + (data?.pending ?? 0);
+  if (data?.viewer.isAdmin) links.push(["/admin", "Review shops", data.toReview]);
+  const badge = (data?.unseen ?? 0) + (data?.pending ?? 0) + (data?.toReview ?? 0);
 
   const nav = (
     <nav aria-label="Main">
@@ -59,7 +62,7 @@ export function Header() {
 
   const account = (
     <div className="userbox">
-      {!data?.hasShop && <Link className="join" href="/join">Sell here</Link>}
+      {!data?.hasShop && <Link className="join" href="/join">Apply to sell</Link>}
       {isLive &&
         (signedIn ? (
           <>

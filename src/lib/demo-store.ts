@@ -2,8 +2,10 @@
 // Used automatically when Supabase keys are not set.
 
 import { SAMPLE_SELLERS } from "./sample-data";
+import { FREE_DAYS } from "./pricing";
+import { shopIsOpen } from "./plan";
 import type {
-  DataStore, HandoffSettings, NewProduct, NewRequest, NewShop, RequestView,
+  AdminShop, DataStore, HandoffSettings, NewProduct, NewRequest, NewShop, RequestView,
   Seller, Status, StatusAction, Viewer,
 } from "./types";
 import { blobToDataUrl, shrinkPhoto } from "./image";
@@ -35,6 +37,7 @@ interface DemoState {
   sellers: Seller[];
   addresses: Record<string, string>;
   requests: DemoRequest[];
+  applications?: Record<string, { links: string; process: string; createdAt: string; email: string }>;
 }
 
 const KEY = "handedLocal.demo.v2";
@@ -46,6 +49,11 @@ function freshState(): DemoState {
     ownerId: null,
     isSample: false,
     acceptsCards: false,
+    reviewStatus: "approved" as const,
+    reviewNote: "",
+    planStatus: "exempt" as const,
+    trialEndsAt: null,
+    isOpen: true,
     products: s.products.map((p, i) => ({ ...p, id: `${s.slug}-${i}`, sellerId: s.slug, isActive: true })),
   }));
   const addresses: Record<string, string> = {};
@@ -82,6 +90,11 @@ export function createDemoStore(): DataStore {
       if (v && v.version === 2) state = v;
     } catch {}
     if (!state) state = freshState();
+    // Older demo data from before juried shops: treat those shops as approved.
+    for (const s of state.sellers) {
+      if (!s.reviewStatus) Object.assign(s, { reviewStatus: "approved", reviewNote: "", planStatus: "exempt", trialEndsAt: null });
+    }
+    state.applications ??= {};
     return state;
   };
   const save = () => {
@@ -110,8 +123,9 @@ export function createDemoStore(): DataStore {
   };
   const byNewest = (a: { createdAt: number }, b: { createdAt: number }) => b.createdAt - a.createdAt;
   const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
+  const withOpen = (s: Seller): Seller => ({ ...clone(s), isOpen: shopIsOpen(s.reviewStatus, s.planStatus, s.trialEndsAt) });
 
-  const viewer: Viewer = { signedIn: true, userId: "demo-user", email: null, displayName: "You" };
+  const viewer: Viewer = { signedIn: true, userId: "demo-user", email: null, displayName: "You", isAdmin: true };
 
   return {
     mode: "demo",
@@ -119,11 +133,11 @@ export function createDemoStore(): DataStore {
       return viewer;
     },
     async listSellers() {
-      return clone(load().sellers);
+      return load().sellers.map(withOpen).filter((s) => s.isOpen);
     },
     async getSeller(slug) {
       const s = load().sellers.find((x) => x.slug === slug);
-      return s ? clone(s) : null;
+      return s ? withOpen(s) : null;
     },
     async recordView(sellerId) {
       if (viewed.has(sellerId)) return;
@@ -135,6 +149,7 @@ export function createDemoStore(): DataStore {
       const st = load();
       const s = st.sellers.find((x) => x.products.some((p) => p.id === input.productId));
       if (!s) throw new Error("That item is no longer available.");
+      if (!shopIsOpen(s.reviewStatus, s.planStatus, s.trialEndsAt)) throw new Error("That shop is not taking requests right now.");
       const p = s.products.find((x) => x.id === input.productId)!;
       const fee = input.method === "dropoff" ? dropFeeCents(s, miles({ lat: input.buyerLat, lng: input.buyerLng }, s)) : 0;
       st.requests.push({
@@ -169,7 +184,7 @@ export function createDemoStore(): DataStore {
       if (changed) save();
     },
     async myShops() {
-      return clone(load().sellers);
+      return load().sellers.map(withOpen);
     },
     async shopRequests(sellerId) {
       return load().requests.filter((r) => r.sellerId === sellerId).sort(byNewest).map(view);
@@ -215,6 +230,7 @@ export function createDemoStore(): DataStore {
         pickupHours: input.offersPickup ? "Sat 10am–1pm" : "",
         offersDropoff: input.offersDropoff, dropoffMiles: 5, dropoffBaseCents: 200, dropoffPerMileCents: 50,
         views: 0, isSample: false, acceptsCards: false,
+        reviewStatus: "pending", reviewNote: "", planStatus: "none", trialEndsAt: null, isOpen: false,
         products: [{
           id: `${slug}-0`, sellerId: slug, name: input.firstItemName, priceCents: input.firstItemPriceCents,
           category: input.category, artKind: ART_FOR_CATEGORY[input.category] ?? "gift",
@@ -223,6 +239,7 @@ export function createDemoStore(): DataStore {
       };
       st.sellers.push(s);
       st.addresses[s.id] = "";
+      st.applications![s.id] = { links: input.links, process: input.process, createdAt: new Date().toISOString(), email: "you@example.com" };
       save();
       return clone(s);
     },
@@ -258,6 +275,29 @@ export function createDemoStore(): DataStore {
     },
     async setShopPhoto(sellerId, url) {
       seller(sellerId).photoUrl = url;
+      save();
+    },
+    async listAllShops() {
+      const st = load();
+      return st.sellers
+        .map((s): AdminShop => ({
+          id: s.id, slug: s.slug, name: s.name, town: s.town, bio: s.bio, categories: s.categories,
+          photoUrl: s.photoUrl ?? null, reviewStatus: s.reviewStatus, reviewNote: s.reviewNote,
+          planStatus: s.planStatus, trialEndsAt: s.trialEndsAt,
+          createdAt: st.applications![s.id]?.createdAt ?? new Date(0).toISOString(),
+          ownerEmail: st.applications![s.id]?.email ?? null,
+          links: st.applications![s.id]?.links ?? "", process: st.applications![s.id]?.process ?? "",
+          productCount: s.products.length,
+        }))
+        .sort((a, b) => Number(b.reviewStatus === "pending") - Number(a.reviewStatus === "pending") || b.createdAt.localeCompare(a.createdAt));
+    },
+    async reviewShop(sellerId, decision, note) {
+      const s = seller(sellerId);
+      s.reviewStatus = decision;
+      s.reviewNote = note;
+      if (decision === "approved" && !s.trialEndsAt && s.planStatus !== "exempt") {
+        s.trialEndsAt = new Date(Date.now() + FREE_DAYS * 864e5).toISOString();
+      }
       save();
     },
     async signOut() {},

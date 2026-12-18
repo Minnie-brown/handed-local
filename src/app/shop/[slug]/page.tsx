@@ -33,6 +33,7 @@ export default function ShopPage() {
   return (
     <>
       {back}
+      {!s.isOpen && <div className="preview">Preview: buyers can&apos;t see this shop yet. It appears on the map once it&apos;s approved and on a free month or the Maker plan.</div>}
       <div className="shophead">
         <div>
           <div style={{ display: "flex", gap: 14, alignItems: "center" }}>

@@ -11,7 +11,7 @@ export function Footer() {
         <div className="links">
           <Link href="/">Find makers</Link>
           <Link href="/how-it-works">How it works and pricing</Link>
-          <Link href="/join">Sell on Handed Local</Link>
+          <Link href="/join">Apply to sell</Link>
         </div>
         {store.resetDemo && (
           <button

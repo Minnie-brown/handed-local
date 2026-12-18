@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PayoutsCard } from "@/components/PayoutsCard";
+import { PlanCard } from "@/components/PlanCard";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { ShopAvatar } from "@/components/ShopAvatar";
 import { ProductArt } from "@/components/ProductArt";
@@ -54,7 +55,7 @@ export default function HubPage() {
       <div className="card empty">
         You&apos;re signed in as {data.viewer.email ?? data.viewer.displayName}, and this account doesn&apos;t have a shop yet.{" "}
         {store.mode === "live" && <>If you&apos;re the owner of an existing shop, it still needs to be linked to this email (see docs/SETUP.md, &quot;Claiming the LULILY Designs shop&quot;). </>}
-        Or <Link href="/join">join as a maker</Link> to start a new shop.
+        Or <Link href="/join">apply as a maker</Link> to start a new shop.
       </div>
     );
 
@@ -88,8 +89,9 @@ export default function HubPage() {
         ) : (
           <h2 className="sec" style={{ margin: 0 }}>{s.name}</h2>
         )}
-        <Link className="btn alt push" href={`/shop/${s.slug}`}>View my public shop</Link>
+        <Link className="btn alt push" href={`/shop/${s.slug}`}>{s.isOpen ? "View my public shop" : "Preview my shop"}</Link>
       </div>
+      <PlanCard s={s} />
       <div className="stats">
         <div className={pending.length ? "hl" : ""}><b>{pending.length}</b><span>new requests to answer</span></div>
         <div><b>{upcoming.length}</b><span>upcoming hand-offs</span></div>

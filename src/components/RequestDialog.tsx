@@ -51,7 +51,7 @@ export function RequestDialog({
   const f = method === "dropoff" ? fee : 0;
   const q = Math.max(1, qty || 1);
   const ship = p.shipCents;
-  const sampleOnly = isLive && (s.isSample || !s.ownerId);
+  const sampleOnly = (isLive && (s.isSample || !s.ownerId)) || !s.isOpen;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();

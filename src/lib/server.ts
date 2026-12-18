@@ -101,6 +101,8 @@ function explain(e: unknown): string {
   const msg = String(o.message ?? "");
   const type = String(o.type ?? o.rawType ?? "");
   // Database
+  if (/seller_billing|review_status|plan_status|trial_ends_at|seller_applications/i.test(msg) && (o.code === "42P01" || o.code === "42703" || /does not exist/i.test(msg)))
+    return "The database is missing the juried shops update. In Supabase SQL Editor, run supabase/migrations/0005_jury_and_plan.sql.";
   if (/relation .*seller_stripe.* does not exist|column .*accepts_cards.* does not exist|column .*payment_status.* does not exist/i.test(msg) || o.code === "42P01" || o.code === "42703")
     return "The database is missing the payments update. In Supabase SQL Editor, run supabase/migrations/0002_payments.sql.";
   if (/invalid api key|jwt|unregistered api key|invalid jws/i.test(msg) && !type)
