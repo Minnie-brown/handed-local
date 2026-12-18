@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { PayoutsCard } from "@/components/PayoutsCard";
 import { ProductArt } from "@/components/ProductArt";
 import { RequestCard } from "@/components/RequestCard";
 import { CATEGORIES } from "@/lib/sample-data";
@@ -92,6 +93,7 @@ export default function HubPage() {
           )}
         </div>
         <div style={{ display: "grid", gap: 18 }}>
+          {store.mode === "live" && <PayoutsCard />}
           <Settings key={s.id} s={s} address={data.address} />
           <Items key={`items-${s.id}`} s={s} />
         </div>

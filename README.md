@@ -20,9 +20,12 @@ plain-language, click-by-click guide.
   days, hours, private pickup address, drop-off range and fees; add or hide items.
 - **Join as a maker** to create a shop.
 - **Accounts** (email and password, or an emailed sign-in link).
+- **Card payments (Stripe Connect):** makers connect Stripe from the Seller
+  hub; the buyer's card is held at request and charged at hand-over, with a
+  platform fee. Makers without Stripe are paid at hand-off. See
+  [docs/STRIPE.md](docs/STRIPE.md).
 
-Buyers pay the maker at hand-off for now. Payments, real street maps, photos
-and notifications are next (see the end of SETUP.md).
+Real street maps, photos and notifications are next (see the end of SETUP.md).
 
 ## Two modes
 
@@ -60,8 +63,9 @@ npm run dev                  # open http://localhost:3000
 
 ```
 src/app/             pages: browse (/), /shop/[slug], /requests, /hub, /join, /login
+src/app/api/         server routes: requests (create, status, payment sync), Stripe onboarding + webhook
 src/components/      map, request dialog, request card, header, item art
-src/lib/             data stores, sample data, helpers
+src/lib/             data stores, sample data, helpers; server.ts + payments.ts are server-only
 supabase/migrations/ database tables, rules and functions
 supabase/seed.sql    LULILY Designs starter shop (generated)
 supabase/setup.sql   migrations + seed in one file to paste into Supabase (generated)

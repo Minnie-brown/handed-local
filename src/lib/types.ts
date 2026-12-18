@@ -1,5 +1,6 @@
 export type Method = "pickup" | "dropoff";
 export type Status = "pending" | "accepted" | "ready" | "completed" | "declined" | "cancelled";
+export type PaymentStatus = "none" | "awaiting" | "authorized" | "captured" | "canceled";
 export type StatusAction = "accept" | "decline" | "ready" | "complete" | "cancel";
 
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
@@ -46,11 +47,12 @@ export interface Seller {
   dropoffPerMileCents: number;
   views: number;
   isSample: boolean;
+  acceptsCards: boolean;
   products: Product[];
 }
 
 export interface SampleSeller
-  extends Omit<Seller, "id" | "ownerId" | "isSample" | "products"> {
+  extends Omit<Seller, "id" | "ownerId" | "isSample" | "acceptsCards" | "products"> {
   products: Omit<Product, "id" | "sellerId" | "isActive">[];
 }
 
@@ -71,6 +73,7 @@ export interface RequestView {
   itemPriceCents: number;
   feeCents: number;
   status: Status;
+  paymentStatus: PaymentStatus;
   sellerReply: string;
   buyerSeen: boolean;
   createdAt: number;
@@ -136,7 +139,15 @@ export interface DataStore {
   listSellers(): Promise<Seller[]>;
   getSeller(slug: string): Promise<Seller | null>;
   recordView(sellerId: string): Promise<void>;
-  createRequest(input: NewRequest): Promise<void>;
+  /** clientSecret is set when the buyer must now pay by card. */
+  createRequest(input: NewRequest): Promise<{ requestId: string; clientSecret?: string | null }>;
+  /** Card payments (live mode with Stripe only). */
+  payments?: {
+    sync(requestId: string): Promise<void>;
+    status(): Promise<{ configured: boolean; connected: boolean; active: boolean }>;
+    onboardingUrl(): Promise<string>;
+    dashboardUrl(): Promise<string>;
+  };
   myRequests(): Promise<RequestView[]>;
   markMyRequestsSeen(): Promise<void>;
   /** Shops the viewer can manage. Demo: every shop. Live: the one they own. */

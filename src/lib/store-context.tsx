@@ -11,6 +11,8 @@ const SUPABASE_KEY =
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 
 export const isLive = Boolean(SUPABASE_URL && SUPABASE_KEY);
+export const STRIPE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
+export const paymentsOn = isLive && Boolean(STRIPE_PUBLISHABLE_KEY);
 export const supabaseClient = () => (isLive ? supabase(SUPABASE_URL, SUPABASE_KEY) : null);
 
 interface Ctx {
@@ -24,7 +26,7 @@ const StoreCtx = createContext<Ctx | null>(null);
 const AREA_KEY = "handedLocal.area";
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const store = useMemo(() => (isLive ? createLiveStore(SUPABASE_URL, SUPABASE_KEY) : createDemoStore()), []);
+  const store = useMemo(() => (isLive ? createLiveStore(SUPABASE_URL, SUPABASE_KEY, paymentsOn) : createDemoStore()), []);
   const [area, setAreaState] = useState<Place>(PLACES[0]);
   const [msg, setMsg] = useState<ReactNode>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);

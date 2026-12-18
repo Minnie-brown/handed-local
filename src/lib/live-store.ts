@@ -52,6 +52,7 @@ const toSeller = (s: Row): Seller => ({
   dropoffPerMileCents: s.dropoff_per_mile_cents,
   views: s.views,
   isSample: s.is_sample,
+  acceptsCards: Boolean(s.accepts_cards),
   products: ((s.products ?? []) as Row[]).map(toProduct),
 });
 
@@ -77,6 +78,7 @@ const toRequest = (r: Row): RequestView => ({
   itemPriceCents: r.item_price_cents,
   feeCents: r.fee_cents,
   status: r.status,
+  paymentStatus: r.payment_status ?? "none",
   sellerReply: r.seller_reply,
   buyerSeen: r.buyer_seen,
   createdAt: new Date(r.created_at).getTime(),
@@ -91,11 +93,25 @@ function check<T>(res: { data: T; error: { message: string } | null }): T {
   return res.data;
 }
 
-export function createLiveStore(url: string, key: string): DataStore {
+export function createLiveStore(url: string, key: string, payments = false): DataStore {
   const sb = supabase(url, key);
   const listeners = new Set<() => void>();
   const notify = () => listeners.forEach((l) => l());
   sb.auth.onAuthStateChange(() => notify());
+
+  /** Call one of our own server routes as the signed-in user. */
+  const api = async <T,>(path: string, body: unknown = {}): Promise<T> => {
+    const token = (await sb.auth.getSession()).data.session?.access_token;
+    if (!token) throw new Error("Please sign in first.");
+    const res = await fetch(path, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+    return data as T;
+  };
 
   const uid = async () => (await sb.auth.getSession()).data.session?.user.id ?? null;
   const requireUid = async () => {
@@ -129,13 +145,9 @@ export function createLiveStore(url: string, key: string): DataStore {
       await sb.rpc("record_shop_view", { p_seller_id: sellerId });
     },
     async createRequest(i: NewRequest) {
-      await requireUid();
-      check(await sb.rpc("create_request", {
-        p_product_id: i.productId, p_qty: i.qty, p_method: i.method, p_date: i.date,
-        p_slot: i.slot, p_note: i.note, p_buyer_name: i.buyerName, p_buyer_town: i.buyerTown,
-        p_buyer_lat: i.buyerLat, p_buyer_lng: i.buyerLng, p_dropoff_address: i.dropoffAddress,
-      }));
+      const res = await api<{ requestId: string; clientSecret?: string | null }>("/api/requests", i);
       notify();
+      return res;
     },
     async myRequests() {
       const id = await uid();
@@ -172,7 +184,7 @@ export function createLiveStore(url: string, key: string): DataStore {
       return row?.pickup_address ?? "";
     },
     async setStatus(requestId: string, action: StatusAction, reply = "") {
-      check(await sb.rpc("update_request_status", { p_request_id: requestId, p_action: action, p_reply: reply }));
+      await api(`/api/requests/${requestId}/status`, { action, reply });
       notify();
     },
     async updateSettings(sellerId, s: HandoffSettings) {
@@ -228,6 +240,17 @@ export function createLiveStore(url: string, key: string): DataStore {
       await sb.auth.signOut();
       notify();
     },
+    payments: payments
+      ? {
+          async sync(requestId) {
+            await api(`/api/requests/${requestId}/sync`);
+            notify();
+          },
+          status: () => api("/api/stripe/status"),
+          onboardingUrl: async () => (await api<{ url: string }>("/api/stripe/connect")).url,
+          dashboardUrl: async () => (await api<{ url: string }>("/api/stripe/dashboard")).url,
+        }
+      : undefined,
     subscribe(cb) {
       listeners.add(cb);
       return () => listeners.delete(cb);

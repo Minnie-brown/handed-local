@@ -1,7 +1,7 @@
 // Builds supabase/seed.sql (sample shops) and supabase/setup.sql (tables + sample shops
 // in one file to paste into the Supabase SQL Editor) from src/lib/sample-data.ts.
 // Run with: npm run seed:sql
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { SAMPLE_SELLERS } from "../src/lib/sample-data.ts";
 
 const q = (v: string) => `'${v.replace(/'/g, "''")}'`;
@@ -29,7 +29,11 @@ ${s.products.map((p, i) => `  (${[q(p.name), p.priceCents, q(p.category), q(p.ar
 }
 writeFileSync("supabase/seed.sql", sql);
 
-const schema = readFileSync("supabase/migrations/0001_init.sql", "utf8");
+const schema = readdirSync("supabase/migrations")
+  .filter((f) => f.endsWith(".sql"))
+  .sort()
+  .map((f) => `-- ---- ${f} ----\n\n` + readFileSync(`supabase/migrations/${f}`, "utf8"))
+  .join("\n\n");
 writeFileSync(
   "supabase/setup.sql",
   `-- ===========================================================================
