@@ -71,7 +71,7 @@ export function MakerMap({
         );
       })}
       <g transform={`translate(${W / 2},${H / 2})`} pointerEvents="none">
-        <circle r="8" fill="var(--plum)" stroke="#fff" strokeWidth="3" />
+        <circle r="8" fill="var(--sky)" stroke="#fff" strokeWidth="3" />
         <text y="24" textAnchor="middle" fontSize="12" fontWeight="800" fill="var(--ink)" stroke="var(--land)" strokeWidth="3" paintOrder="stroke">You</text>
       </g>
     </svg>

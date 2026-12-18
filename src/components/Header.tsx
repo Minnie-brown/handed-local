@@ -47,7 +47,7 @@ export function Header() {
         <Link className="logo" href="/">
           <LogoMark />
           <span>
-            <b>Handed Local</b>
+            <b>Handed <i>Local</i></b>
             <br />
             <small>Handmade, handed over</small>
           </span>

@@ -114,10 +114,10 @@ export default function BrowsePage() {
           {list.length > inRange.length && (
             <p className="meta">{list.length - inRange.length} more match farther away. Widen the radius to see them.</p>
           )}
-          <div className="card" style={{ background: "var(--plum)", color: "#fff", border: 0 }}>
-            <h3 style={{ fontSize: 22, color: "var(--pink)" }}>Make things? Get found by neighbors.</h3>
+          <div className="card promo">
+            <h3>Make things? Get found by neighbors.</h3>
             <p style={{ margin: "6px 0 10px" }}>List your shop, set pickup hours and how far you&apos;ll drive, and show up on this map for buyers nearby.</p>
-            <Link className="btn" href="/join" style={{ background: "var(--pink)", color: "var(--plum)" }}>
+            <Link className="btn" href="/join">
               Join as a maker
             </Link>
           </div>
