@@ -11,3 +11,4 @@ psql -q -d "$DB" -v ON_ERROR_STOP=1 -f supabase/setup.sql
 psql -q -d "$DB" -v ON_ERROR_STOP=1 -f supabase/seed.sql   # seed must be safe to re-run
 psql -d "$DB" -f supabase/tests/10_security_rules.sql
 psql -d "$DB" -f supabase/tests/20_payment_rules.sql
+psql -d "$DB" -f supabase/tests/30_photo_rules.sql

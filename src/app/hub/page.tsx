@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PayoutsCard } from "@/components/PayoutsCard";
+import { PhotoPicker } from "@/components/PhotoPicker";
+import { ShopAvatar } from "@/components/ShopAvatar";
 import { ProductArt } from "@/components/ProductArt";
 import { RequestCard } from "@/components/RequestCard";
 import { CATEGORIES } from "@/lib/sample-data";
@@ -94,6 +96,7 @@ export default function HubPage() {
         </div>
         <div style={{ display: "grid", gap: 18 }}>
           {store.mode === "live" && <PayoutsCard />}
+          <ShopPhoto key={`photo-${s.id}`} s={s} />
           <Settings key={s.id} s={s} address={data.address} />
           <Items key={`items-${s.id}`} s={s} />
         </div>
@@ -181,6 +184,7 @@ function Items({ s }: { s: Seller }) {
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [cat, setCat] = useState(s.categories[0] ?? CATEGORIES[0]);
+  const [photo, setPhoto] = useState<string | null>(null);
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
@@ -190,9 +194,10 @@ function Items({ s }: { s: Seller }) {
       return;
     }
     try {
-      await store.addProduct(s.id, { name: name.trim(), priceCents: cents, category: cat });
+      await store.addProduct(s.id, { name: name.trim(), priceCents: cents, category: cat, imageUrl: photo });
       setName("");
       setPrice("");
+      setPhoto(null);
       toast("Item added to your shop.");
     } catch (err) {
       toast(errorText(err));
@@ -207,9 +212,19 @@ function Items({ s }: { s: Seller }) {
           <div key={p.id} className={`item ${p.isActive ? "" : "off"}`}>
             <ProductArt kind={p.artKind} color={p.artColor} bg={p.artBg} imageUrl={p.imageUrl} />
             <div><b>{p.name}</b><div className="meta">{money(p.priceCents)}{p.isActive ? "" : " · hidden"}</div></div>
-            <button className="btn alt small" onClick={() => store.setProductActive(p.id, !p.isActive).catch((e) => toast(errorText(e)))}>
-              {p.isActive ? "Hide" : "Show"}
-            </button>
+            <div className="acts2">
+              <PhotoPicker
+                sellerId={s.id}
+                label={p.imageUrl ? "Change photo" : "Add photo"}
+                onUploaded={async (url) => {
+                  await store.setProductPhoto(p.id, url);
+                  toast("Photo added.");
+                }}
+              />
+              <button className="btn alt small" onClick={() => store.setProductActive(p.id, !p.isActive).catch((e) => toast(errorText(e)))}>
+                {p.isActive ? "Hide" : "Show"}
+              </button>
+            </div>
           </div>
         ))}
       </div>
@@ -218,9 +233,39 @@ function Items({ s }: { s: Seller }) {
           <label>New item<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Teacup candle" /></label>
           <label>Price ($)<input type="number" min={1} step={0.01} value={price} onChange={(e) => setPrice(e.target.value)} placeholder="20" /></label>
         </div>
+        <div className="newphoto">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {photo && <img src={photo} alt="" />}
+          <PhotoPicker sellerId={s.id} label={photo ? "Change photo" : "Add a photo (optional)"} onUploaded={setPhoto} />
+        </div>
         <label>Category<select value={cat} onChange={(e) => setCat(e.target.value)}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></label>
         <button className="btn alt" type="submit">Add item</button>
       </form>
+    </div>
+  );
+}
+
+function ShopPhoto({ s }: { s: Seller }) {
+  const { store, toast } = useApp();
+  return (
+    <div className="card f">
+      <h2 className="sec" style={{ margin: 0 }}>Shop photo</h2>
+      <div className="shopphoto">
+        <ShopAvatar s={s} size={72} />
+        <PhotoPicker
+          sellerId={s.id}
+          label={s.photoUrl ? "Change shop photo" : "Add a shop photo"}
+          className="btn alt"
+          onUploaded={async (url) => {
+            await store.setShopPhoto(s.id, url);
+            toast("Shop photo updated. Buyers see it on the map list and your shop page.");
+          }}
+        />
+        {s.photoUrl && (
+          <button className="btn alt small" onClick={() => store.setShopPhoto(s.id, null).catch((e) => toast(errorText(e)))}>Remove</button>
+        )}
+      </div>
+      <p className="meta" style={{ margin: 0 }}>A logo, your workspace, or you with your work. It shows on the map list and your shop page.</p>
     </div>
   );
 }

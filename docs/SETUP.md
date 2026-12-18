@@ -111,6 +111,17 @@ nobody owns, so LULILY Designs and any real maker stay:
 delete from public.sellers where is_sample and owner_id is null;
 ```
 
+## Updates after first setup
+
+If you set up the database before these features were added, run each of
+these once in the Supabase **SQL Editor** (Copy raw file, paste, Run). New
+setups don't need them because `setup.sql` already includes everything.
+
+| Feature | File |
+| --- | --- |
+| Card payments | [`supabase/migrations/0002_payments.sql`](../supabase/migrations/0002_payments.sql) |
+| Maker photos | [`supabase/migrations/0003_photos.sql`](../supabase/migrations/0003_photos.sql) |
+
 ---
 
 ## What's next
@@ -120,6 +131,5 @@ These come later, each with its own guide:
 - **Payments (Stripe Connect):** see [STRIPE.md](STRIPE.md).
 - **Real street maps and address search (Mapbox).** Today the map is a simple
   drawing centered on the buyer's town.
-- **Item photos** (Supabase Storage). Today items show a simple illustration.
 - **Email or text alerts** when a request comes in or is accepted.
 - **Importing items from Shopify.**

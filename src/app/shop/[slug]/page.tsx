@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ProductArt } from "@/components/ProductArt";
 import { RequestDialog } from "@/components/RequestDialog";
+import { ShopAvatar } from "@/components/ShopAvatar";
 import { useApp, useLoad } from "@/lib/store-context";
 import type { Product } from "@/lib/types";
 import { canDrop, dropFeeCents, miles, money } from "@/lib/util";
@@ -35,7 +36,7 @@ export default function ShopPage() {
       <div className="shophead">
         <div>
           <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-            <div className="av" style={{ background: s.color, width: 72, height: 72, fontSize: 34 }}>{s.name[0]}</div>
+            <ShopAvatar s={s} size={72} />
             <div>
               <h2>{s.name}</h2>
               <div className="meta">{s.town} · {d.toFixed(1)} mi from you · {s.views} shop views</div>
