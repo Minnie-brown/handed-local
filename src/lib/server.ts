@@ -83,13 +83,34 @@ export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response
       return await fn(...args);
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message }, e.status);
-      const msg = e && typeof e === "object" && "message" in e ? String((e as { message: unknown }).message) : "";
       console.error("API error:", e);
-      // Database rule errors are written for people; Stripe and other errors are not.
-      const fromDb = e && typeof e === "object" && "code" in e && /^P0001$/.test(String((e as { code: unknown }).code));
-      return json({ error: fromDb && msg ? msg : "Something went wrong. Please try again." }, fromDb ? 400 : 500);
+      return json({ error: explain(e) }, 500);
     }
   };
+}
+
+/**
+ * Turn a setup or service failure into a plain sentence that says what to fix.
+ * Never includes key values: only which setting or step is the problem.
+ */
+function explain(e: unknown): string {
+  const o = (e && typeof e === "object" ? e : {}) as { message?: unknown; code?: unknown; type?: unknown; rawType?: unknown };
+  const msg = String(o.message ?? "");
+  const type = String(o.type ?? o.rawType ?? "");
+  // Database
+  if (/relation .*seller_stripe.* does not exist|column .*accepts_cards.* does not exist|column .*payment_status.* does not exist/i.test(msg) || o.code === "42P01" || o.code === "42703")
+    return "The database is missing the payments update. In Supabase SQL Editor, run supabase/migrations/0002_payments.sql.";
+  if (/invalid api key|jwt|unregistered api key|invalid jws/i.test(msg) && !type)
+    return "The server couldn't sign in to Supabase. Check SUPABASE_SECRET_KEY in Vercel (it starts with sb_secret_ and comes from the same Supabase project), then redeploy.";
+  // Stripe
+  if (type === "StripeAuthenticationError" || /invalid api key provided/i.test(msg))
+    return "Stripe didn't accept the secret key. Check STRIPE_SECRET_KEY in Vercel (sk_test_ in test mode), then redeploy.";
+  if (type.startsWith("Stripe") || /^Stripe/.test(String((e as { constructor?: { name?: string } })?.constructor?.name ?? ""))) {
+    // Stripe's own messages are written for people (e.g. Connect not finished) and contain no secrets.
+    return `Stripe said: ${msg || "an unknown error"}`;
+  }
+  if (msg) return `Server error: ${msg.slice(0, 200)}`;
+  return "Something went wrong. Please try again.";
 }
 
 /** Run a database function as the caller; database rule errors pass through as readable messages. */
@@ -99,9 +120,9 @@ export async function rpc<T>(db: SupabaseClient, fn: string, args: Record<string
   return data as T;
 }
 
-export async function must<T>(p: PromiseLike<{ data: T; error: { message: string } | null }>): Promise<T> {
+export async function must<T>(p: PromiseLike<{ data: T; error: { message: string; code?: string } | null }>): Promise<T> {
   const { data, error } = await p;
-  if (error) throw new Error(error.message);
+  if (error) throw Object.assign(new Error(error.message), { code: error.code });
   return data;
 }
 
