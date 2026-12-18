@@ -12,6 +12,8 @@ const FAQ: [string, React.ReactNode][] = [
   ["Where do pickups happen?", "Wherever the maker sets: a porch, a studio, a market stall. Buyers see the general area on the map. The exact address is shared only after the maker accepts a request."],
   ["When is a buyer's card charged?", "When they send a request, the card is only held. It's charged when the maker marks the order as handed over. If the maker declines or the request is cancelled, the hold is released."],
   ["How do makers get paid?", "Through Stripe, the same payment company used by millions of online shops. Makers connect a free Stripe account from the Seller hub, and money from each hand-off is sent to their bank."],
+  ["Is Handed Local juried?", "Yes. Every maker applies and is reviewed before their shop appears on the map, so everything you find here is handmade by a local maker. Resellers and mass-produced goods aren't accepted."],
+  ["When do the free months start?", `On the day a maker's shop is approved. After ${FREE_MONTHS} months the plan is ${PLAN_PRICE} a month, and makers add a card in the Seller hub to keep their shop on the map.`],
   ["Can makers cancel the plan?", `Yes, any time from the Seller hub. Nothing is charged during the first ${FREE_MONTHS} months.`],
   ["Which areas are covered?", "We're starting in Monmouth County, New Jersey, around Hazlet, Keyport, Holmdel, Middletown and Red Bank, and growing town by town."],
 ];
@@ -45,12 +47,13 @@ export default function HowItWorks() {
           <span className="kicker sky">For makers</span>
           <h3>Get found by neighbors</h3>
           <ol>
-            <li><b>List your shop.</b> Add your items and photos, and set your pickup days and hours.</li>
+            <li><b>Apply.</b> Tell us about your work. Every shop is reviewed so buyers know it&apos;s truly handmade.</li>
+            <li><b>Set up your shop.</b> Add your items and photos, and set your pickup days and hours.</li>
             <li><b>Choose how far you&apos;ll go.</b> Offer porch pickup, local drop-off, or both, with your own drop-off fee.</li>
             <li><b>Accept the requests you want.</b> Your exact address stays private until you accept.</li>
             <li><b>Get paid at hand-off.</b> Card payments go straight to your bank through Stripe.</li>
           </ol>
-          <Link className="btn dark" href="/join">Join as a maker</Link>
+          <Link className="btn dark" href="/join">Apply as a maker</Link>
         </section>
       </div>
 
@@ -65,6 +68,7 @@ export default function HowItWorks() {
           <div className="card price-card feature">
             <span className="kicker pink">Maker plan</span>
             <div className="big">{FREE_MONTHS} months free</div>
+            <p className="meta">Juried: apply, and your free months start when you&apos;re approved.</p>
             <p><b>Then {PLAN_PRICE} a month.</b> Cancel any time.</p>
             <ul>
               <li>Your shop on the local map</li>
@@ -77,7 +81,7 @@ export default function HowItWorks() {
             ) : (
               <p className="meta">No fee per sale. You keep the full price of every order.</p>
             )}
-            <Link className="btn" href="/join">Start your free {FREE_MONTHS} months</Link>
+            <Link className="btn" href="/join">Apply to sell</Link>
           </div>
         </div>
       </section>

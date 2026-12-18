@@ -118,7 +118,7 @@ export default function BrowsePage() {
             <h3>Make things? Get found by neighbors.</h3>
             <p style={{ margin: "6px 0 10px" }}>List your shop, set pickup hours and how far you&apos;ll drive, and show up on this map for buyers nearby.</p>
             <Link className="btn" href="/join">
-              Join as a maker
+              Apply as a maker
             </Link>
           </div>
         </div>

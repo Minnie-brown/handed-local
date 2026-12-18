@@ -15,8 +15,8 @@ let sql = `-- Starter shop (LULILY Designs) so the map isn't empty on day one.
 `;
 for (const s of SAMPLE_SELLERS) {
   sql += `with s as (
-  insert into public.sellers (slug, name, town, lat, lng, color, categories, bio, offers_pickup, pickup_area, pickup_days, pickup_hours, offers_dropoff, dropoff_miles, dropoff_base_cents, dropoff_per_mile_cents, views, is_sample)
-  values (${[q(s.slug), q(s.name), q(s.town), s.lat, s.lng, q(s.color), arr(s.categories), q(s.bio), s.offersPickup, q(s.pickupArea), arr(s.pickupDays), q(s.pickupHours), s.offersDropoff, s.dropoffMiles, s.dropoffBaseCents, s.dropoffPerMileCents, s.views, false].join(", ")})
+  insert into public.sellers (slug, name, town, lat, lng, color, categories, bio, offers_pickup, pickup_area, pickup_days, pickup_hours, offers_dropoff, dropoff_miles, dropoff_base_cents, dropoff_per_mile_cents, views, is_sample, review_status, reviewed_at, plan_status)
+  values (${[q(s.slug), q(s.name), q(s.town), s.lat, s.lng, q(s.color), arr(s.categories), q(s.bio), s.offersPickup, q(s.pickupArea), arr(s.pickupDays), q(s.pickupHours), s.offersDropoff, s.dropoffMiles, s.dropoffBaseCents, s.dropoffPerMileCents, s.views, false, q("approved"), "now()", q("exempt")].join(", ")})
   on conflict (slug) do nothing
   returning id
 )

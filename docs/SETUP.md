@@ -122,6 +122,20 @@ setups don't need them because `setup.sql` already includes everything.
 | Card payments | [`supabase/migrations/0002_payments.sql`](../supabase/migrations/0002_payments.sql) |
 | Maker photos | [`supabase/migrations/0003_photos.sql`](../supabase/migrations/0003_photos.sql) |
 | Server access for payments | [`supabase/migrations/0004_server_grants.sql`](../supabase/migrations/0004_server_grants.sql) |
+| Juried shops and Maker plan | [`supabase/migrations/0005_jury_and_plan.sql`](../supabase/migrations/0005_jury_and_plan.sql) |
+
+## Make yourself an admin (to review new shops)
+
+Handed Local is juried: a new shop stays hidden until an admin approves it on
+the **Review shops** page (`/admin`). To make your account an admin, run this
+once in the Supabase **SQL Editor**, with the email you sign in to the site with:
+
+```sql
+insert into public.admins (user_id)
+select id from auth.users where email = 'YOUR-SIGN-IN-EMAIL';
+```
+
+Reload the site and a **Review shops** tab appears in the menu.
 
 ---
 

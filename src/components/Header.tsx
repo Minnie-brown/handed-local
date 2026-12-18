@@ -9,8 +9,9 @@ const HEROES: Record<string, [React.ReactNode, string]> = {
   "/": [<>Handmade from <span>down the street</span></>, "Find makers near you, then pick it up on their porch or have it dropped at your door. No shipping fees, no boxes, and you meet the person who made it."],
   "/requests": [<>Your <span>local orders</span></>, "Every pickup and drop-off you've requested, with the maker's reply."],
   "/hub": [<>Seller <span>hub</span></>, "Accept or decline local requests, and set when and how far you'll hand things over."],
-  "/join": [<>Make things? <span>Get found</span></>, "List your shop, set pickup hours and how far you'll drive, and show up on the map for buyers nearby."],
+  "/join": [<>Make things? <span>Get found</span></>, "Apply to list your handmade shop. Once approved, you show up on the map for buyers nearby."],
   "/how-it-works": [<>How <span>it works</span></>, "A local marketplace for handmade goods. No shipping, just neighbors."],
+  "/admin": [<>Review <span>shops</span></>, "Approve makers before their shops appear to buyers. Approval starts their free months."],
   "/login": [<>Welcome <span>in</span></>, "Sign in to send requests to makers, or to run your shop."],
 };
 
@@ -20,13 +21,14 @@ export function Header() {
   const { store } = useApp();
   const { data } = useLoad(async (s) => {
     const viewer = await s.getViewer();
-    if (!viewer.signedIn) return { viewer, unseen: 0, pending: 0 };
+    if (!viewer.signedIn) return { viewer, unseen: 0, pending: 0, toReview: 0 };
     const [mine, shops] = await Promise.all([s.myRequests(), s.myShops()]);
     const unseen = mine.filter((r) => !r.buyerSeen).length;
     // In demo mode you can act as any shop, so only count LULILY's requests.
     const shop = s.mode === "demo" ? shops.find((x) => x.slug === "lulily-designs") : shops[0];
     const pending = shop ? (await s.shopRequests(shop.id)).filter((r) => r.status === "pending").length : 0;
-    return { viewer, unseen, pending };
+    const toReview = viewer.isAdmin ? (await s.listAllShops()).filter((x) => x.reviewStatus === "pending").length : 0;
+    return { viewer, unseen, pending, toReview };
   });
 
   const on = (p: string) => (p === "/" ? path === "/" || path.startsWith("/shop") : path.startsWith(p));
@@ -37,6 +39,7 @@ export function Header() {
     ["/hub", "Seller hub", data?.pending ?? 0],
     ["/how-it-works", "How it works", 0],
   ];
+  if (data?.viewer.isAdmin) links.push(["/admin", "Review shops", data.toReview]);
 
   return (
     <header>
