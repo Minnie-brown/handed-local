@@ -1,0 +1,109 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { FREE_MONTHS, PLAN_PRICE } from "@/lib/pricing";
+
+export const metadata: Metadata = { title: "How it works · Handed Local" };
+
+// Read on the server when the site is built, so it always matches the real fee.
+const FEE = Math.min(50, Math.max(0, Number(process.env.PLATFORM_FEE_PERCENT || 0)));
+
+const FAQ: [string, React.ReactNode][] = [
+  ["Do buyers pay anything to use Handed Local?", "No. Buyers pay only the maker's price, plus a drop-off fee if they choose drop-off. There's no shipping and no service fee."],
+  ["Where do pickups happen?", "Wherever the maker sets: a porch, a studio, a market stall. Buyers see the general area on the map. The exact address is shared only after the maker accepts a request."],
+  ["When is a buyer's card charged?", "When they send a request, the card is only held. It's charged when the maker marks the order as handed over. If the maker declines or the request is cancelled, the hold is released."],
+  ["How do makers get paid?", "Through Stripe, the same payment company used by millions of online shops. Makers connect a free Stripe account from the Seller hub, and money from each hand-off is sent to their bank."],
+  ["Can makers cancel the plan?", `Yes, any time from the Seller hub. Nothing is charged during the first ${FREE_MONTHS} months.`],
+  ["Which areas are covered?", "We're starting in Monmouth County, New Jersey, around Hazlet, Keyport, Holmdel, Middletown and Red Bank, and growing town by town."],
+];
+
+export default function HowItWorks() {
+  return (
+    <div className="info">
+      <section className="info-intro card">
+        <h2>Handmade, handed over</h2>
+        <p>
+          Handed Local helps you find handmade makers in your own neighborhood. Instead of paying for shipping, you pick
+          up your order on the maker&apos;s porch or have them drop it at your door. Makers get found by neighbors, and
+          buyers meet the person who made it.
+        </p>
+      </section>
+
+      <div className="info-cols">
+        <section className="card info-steps">
+          <span className="kicker pink">For buyers</span>
+          <h3>Find it nearby</h3>
+          <ol>
+            <li><b>Browse the map.</b> See makers within a few miles of you, by category.</li>
+            <li><b>Send a request.</b> Pick an item, choose pickup or drop-off, and a day that works.</li>
+            <li><b>The maker replies.</b> Once they accept, you get the pickup spot or a drop-off time.</li>
+            <li><b>Meet and collect.</b> Your card is charged only when the item is handed over.</li>
+          </ol>
+          <Link className="btn" href="/">Find makers near you</Link>
+        </section>
+
+        <section className="card info-steps">
+          <span className="kicker sky">For makers</span>
+          <h3>Get found by neighbors</h3>
+          <ol>
+            <li><b>List your shop.</b> Add your items and photos, and set your pickup days and hours.</li>
+            <li><b>Choose how far you&apos;ll go.</b> Offer porch pickup, local drop-off, or both, with your own drop-off fee.</li>
+            <li><b>Accept the requests you want.</b> Your exact address stays private until you accept.</li>
+            <li><b>Get paid at hand-off.</b> Card payments go straight to your bank through Stripe.</li>
+          </ol>
+          <Link className="btn dark" href="/join">Join as a maker</Link>
+        </section>
+      </div>
+
+      <section className="pricing">
+        <h2 className="sec">Pricing</h2>
+        <div className="info-cols">
+          <div className="card price-card">
+            <span className="kicker yellow">Buyers</span>
+            <div className="big">Free</div>
+            <p className="meta">No sign-up fee, no shipping, no service fee. You pay the maker&apos;s price.</p>
+          </div>
+          <div className="card price-card feature">
+            <span className="kicker pink">Maker plan</span>
+            <div className="big">{FREE_MONTHS} months free</div>
+            <p><b>Then {PLAN_PRICE} a month.</b> Cancel any time.</p>
+            <ul>
+              <li>Your shop on the local map</li>
+              <li>Unlimited items and photos</li>
+              <li>Pickup and drop-off requests</li>
+              <li>Card payments paid out to your bank</li>
+            </ul>
+            {FEE > 0 ? (
+              <p className="meta">Card sales also have a {FEE}% fee.</p>
+            ) : (
+              <p className="meta">No fee per sale. You keep the full price of every order.</p>
+            )}
+            <Link className="btn" href="/join">Start your free {FREE_MONTHS} months</Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="card info-safe">
+        <span className="kicker mint">Safety and privacy</span>
+        <h3>Built for meeting neighbors</h3>
+        <ul>
+          <li>Shops appear on the map at the neighborhood level, never at an exact home.</li>
+          <li>Exact pickup addresses are shared only with buyers a maker has accepted.</li>
+          <li>Card details are handled by Stripe and never stored by Handed Local.</li>
+          <li>Makers choose which requests to accept, and when.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2 className="sec">Questions</h2>
+        <div className="faq">
+          {FAQ.map(([q, a]) => (
+            <details key={q} className="card">
+              <summary>{q}</summary>
+              <p>{a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
