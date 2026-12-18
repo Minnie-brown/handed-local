@@ -134,3 +134,9 @@ These come later, each with its own guide:
   drawing centered on the buyer's town.
 - **Email or text alerts** when a request comes in or is accepted.
 - **Importing items from Shopify.**
+
+## Showing up in Google (off for now)
+
+The site is hidden from search engines: every page says "noindex", and robots.txt asks crawlers to stay out. People with the link can still visit.
+
+When you're ready to be found: in Vercel go to your project → **Settings → Environment Variables**, add `ALLOW_SEARCH_ENGINES` with the value `true`, save, then **Deployments → ⋯ → Redeploy**. To hide it again, delete that setting and redeploy.
