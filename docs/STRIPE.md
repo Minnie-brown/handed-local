@@ -138,17 +138,63 @@ tap **Add a card** in the Seller hub, and pay with `4242 4242 4242 4242`. The
 plan box should say "Free until …" and "Your card is saved". You'll find the
 subscription in Stripe under **Billing → Subscriptions**.
 
-## Part 7. Going live (later)
+## Part 7. Going live (real money)
 
-When you're ready for real money:
+Do these in order. Never paste a secret key (`sk_live_…`, `whsec_…`, Supabase
+secret key) into a chat, an email or a file. Only type it into Vercel.
 
-1. In Stripe, turn off test mode and finish activating your account
-   (business details and bank account for Handed Local's own earnings).
-2. Repeat Part 4 in live mode (the live webhook has its own `whsec_…`), and
-   save the Customer portal settings in live mode too (Part 6b, step 2).
-3. In Vercel, replace the three Stripe values with the live ones
-   (`pk_live_…`, `sk_live_…`, live `whsec_…`) and redeploy.
-4. Makers set up payouts again in live mode. Test-mode connections don't carry over.
+1. **Activate Stripe.** In Stripe, switch the **Test mode** toggle off. Stripe
+   asks you to finish your account: business details, your ID, and the bank
+   account where Handed Local's own money (the $19.99 plans) goes.
+2. **Finish Connect in live mode.** Go to **Connect** and complete the
+   platform profile Stripe shows you (same answers as in test mode: makers get
+   Express accounts and Handed Local is the platform). Add your logo and pink
+   colour under **Settings → Connect → Branding** so makers see your brand.
+3. **Copy the live keys.** **Developers → API keys** (live mode). You'll need
+   the **Publishable key** (`pk_live_…`) and the **Secret key** (`sk_live_…`).
+4. **Make the live webhook.** **Developers → Webhooks → Add endpoint** (live mode):
+   - Endpoint URL: `https://www.handedlocal.com/api/stripe/webhook`
+   - Events (6): `payment_intent.amount_capturable_updated`,
+     `payment_intent.succeeded`, `payment_intent.canceled`,
+     `customer.subscription.created`, `customer.subscription.updated`,
+     `customer.subscription.deleted`
+   - After saving, reveal the **Signing secret** (`whsec_…`).
+5. **Save the Customer portal.** **Settings → Billing → Customer portal**
+   (live mode). Turn on "Cancel subscriptions" and "Update payment methods",
+   then press **Save**. Live mode has its own copy of this setting.
+6. **Nothing to create for the plan.** The app makes the $19.99/month price
+   itself, so you don't need to add a product or price in Stripe.
+7. **Put the live values in Vercel.** Project → **Settings → Environment
+   Variables**, edit these three (Production):
+   | Name | New value |
+   |---|---|
+   | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `pk_live_…` |
+   | `STRIPE_SECRET_KEY` | `sk_live_…` (mark Sensitive) |
+   | `STRIPE_WEBHOOK_SECRET` | live `whsec_…` (mark Sensitive) |
+
+   Leave `PLATFORM_FEE_PERCENT` unset (no fee per sale). Leave the Supabase
+   values as they are.
+8. **Redeploy.** **Deployments → ⋯ on the newest → Redeploy.** Keys only take
+   effect after a redeploy.
+9. **Clear the test leftovers.** Test-mode Stripe accounts, customers and
+   payments don't exist in live mode, so remove them. In Supabase **SQL Editor**:
+   ```sql
+   delete from public.requests;          -- test orders
+   delete from public.seller_billing;    -- test plan customers
+   delete from public.seller_stripe;     -- test payout connections
+   update public.sellers set accepts_cards = false;
+   ```
+   Your shops, items, photos and admin access stay. Shops are hidden until
+   step 10 is done.
+10. **Set up payouts again.** Sign in, open **Seller hub → Shop settings →
+    Set up payouts with Stripe**, and fill it in with real details and a real
+    bank account. Every maker who connected in test mode does this again.
+11. **Do one real test.** Request a cheap item with your own card, decline it,
+    and check the refund in Stripe (**Payments**). Then request again, accept,
+    take the hand-off photo, and check the payout to the maker's bank.
+
+Search engines stay blocked until you set `ALLOW_SEARCH_ENGINES=true` in Vercel
+and redeploy (see SETUP.md).
 
 ## Refunds
 
