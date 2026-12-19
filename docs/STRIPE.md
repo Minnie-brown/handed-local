@@ -6,8 +6,9 @@ mode** first. Nothing real is charged in test mode.
 ## How payments work in Handed Local
 
 1. A maker connects Stripe from their **Seller hub** (name, a few identity
-   details, and the bank account for payouts). Until a maker does this, buyers
-   pay that maker at hand-off, as before.
+   details, and the bank account for payouts). Every order is paid by card in
+   the app, so a shop stays hidden from buyers until its maker has done this
+   (after running `0006_cards_required.sql`). This includes LULILY Designs.
 2. A buyer requests an item from a maker who takes cards. The buyer's card is
    **held** (authorized), not charged. Only then does the maker see the request.
 3. The maker declines, or the buyer cancels: the hold is released and the

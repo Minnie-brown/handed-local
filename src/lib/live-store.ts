@@ -59,7 +59,7 @@ const toSeller = (s: Row): Seller => ({
   reviewNote: s.review_note ?? "",
   planStatus: s.plan_status ?? "exempt",
   trialEndsAt: s.trial_ends_at ?? null,
-  isOpen: shopIsOpen(s.review_status ?? "approved", s.plan_status ?? "exempt", s.trial_ends_at ?? null),
+  isOpen: shopIsOpen(s.review_status ?? "approved", s.plan_status ?? "exempt", s.trial_ends_at ?? null, Boolean(s.accepts_cards)),
   products: ((s.products ?? []) as Row[]).map(toProduct),
 });
 
@@ -271,6 +271,7 @@ export function createLiveStore(url: string, key: string, payments = false): Dat
         photoUrl: r.photo_url, reviewStatus: r.review_status, reviewNote: r.review_note,
         planStatus: r.plan_status, trialEndsAt: r.trial_ends_at, createdAt: r.created_at,
         ownerEmail: r.owner_email, links: r.links, process: r.process, productCount: Number(r.product_count),
+        acceptsCards: Boolean(r.accepts_cards),
       }));
     },
     async reviewShop(sellerId, decision, note) {

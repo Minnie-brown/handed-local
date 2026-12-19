@@ -56,6 +56,10 @@ export function PlanCard({ s }: { s: Seller }) {
     tone = "bad";
     title = "Your application wasn't approved";
     body = <>{s.reviewNote ? <>Note from Handed Local: &ldquo;{s.reviewNote}&rdquo;</> : "Your shop isn't visible to buyers."}</>;
+  } else if (store.mode === "live" && !s.acceptsCards) {
+    tone = "wait";
+    title = "One more step: set up payouts";
+    body = "Buyers pay for every order by card in the app, so your shop appears once you finish Set up payouts with Stripe in the Card payments box below.";
   } else if (s.planStatus === "exempt") {
     title = "Founding shop";
     body = "Your shop is on the map with no monthly plan.";

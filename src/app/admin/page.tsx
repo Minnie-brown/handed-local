@@ -60,7 +60,7 @@ function Review({ x }: { x: AdminShop }) {
     setBusy(false);
   }
 
-  const open = shopIsOpen(x.reviewStatus, x.planStatus, x.trialEndsAt);
+  const open = shopIsOpen(x.reviewStatus, x.planStatus, x.trialEndsAt, x.acceptsCards);
   return (
     <div className="card review">
       <div className="top">
@@ -83,6 +83,8 @@ function Review({ x }: { x: AdminShop }) {
               {x.trialEndsAt && x.planStatus !== "exempt" ? ` · free until ${niceDate(x.trialEndsAt)}` : ""}
               {open ? "" : " · hidden from buyers"}
             </dd>
+            <dt>Payouts</dt>
+            <dd>{x.acceptsCards ? "Set up with Stripe" : "Not set up yet (shop stays hidden until they are)"}</dd>
           </>
         )}
       </dl>

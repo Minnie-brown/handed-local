@@ -11,7 +11,7 @@ const FAQ: [string, React.ReactNode][] = [
   ["Do buyers pay anything to use Handed Local?", "No. Buyers pay only the maker's price, plus a drop-off fee if they choose drop-off. There's no shipping and no service fee."],
   ["Where do pickups happen?", "Wherever the maker sets: a porch, a studio, a market stall. Buyers see the general area on the map. The exact address is shared only after the maker accepts a request."],
   ["When is a buyer's card charged?", "When they send a request, the card is only held. It's charged when the maker marks the order as handed over. If the maker declines or the request is cancelled, the hold is released."],
-  ["How do makers get paid?", "Through Stripe, the same payment company used by millions of online shops. Makers connect a free Stripe account from the Seller hub, and money from each hand-off is sent to their bank."],
+  ["How do makers get paid?", "Through Stripe, the same payment company used by millions of online shops. Every order is paid by card in the app. Makers connect a free Stripe account from the Seller hub, and the money from each hand-off goes to their bank."],
   ["Is Handed Local juried?", "Yes. Every maker applies and is reviewed before their shop appears on the map, so everything you find here is handmade by a local maker. Resellers and mass-produced goods aren't accepted."],
   ["When do the free months start?", `On the day a maker's shop is approved. After ${FREE_MONTHS} months the plan is ${PLAN_PRICE} a month, and makers add a card in the Seller hub to keep their shop on the map.`],
   ["Can makers cancel the plan?", `Yes, any time from the Seller hub. Nothing is charged during the first ${FREE_MONTHS} months.`],

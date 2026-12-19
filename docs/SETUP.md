@@ -123,6 +123,7 @@ setups don't need them because `setup.sql` already includes everything.
 | Maker photos | [`supabase/migrations/0003_photos.sql`](../supabase/migrations/0003_photos.sql) |
 | Server access for payments | [`supabase/migrations/0004_server_grants.sql`](../supabase/migrations/0004_server_grants.sql) |
 | Juried shops and Maker plan | [`supabase/migrations/0005_jury_and_plan.sql`](../supabase/migrations/0005_jury_and_plan.sql) |
+| Card payment required for every order | [`supabase/migrations/0006_cards_required.sql`](../supabase/migrations/0006_cards_required.sql) |
 
 ## Make yourself an admin (to review new shops)
 

@@ -288,6 +288,7 @@ export function createDemoStore(): DataStore {
           ownerEmail: st.applications![s.id]?.email ?? null,
           links: st.applications![s.id]?.links ?? "", process: st.applications![s.id]?.process ?? "",
           productCount: s.products.length,
+          acceptsCards: true,
         }))
         .sort((a, b) => Number(b.reviewStatus === "pending") - Number(a.reviewStatus === "pending") || b.createdAt.localeCompare(a.createdAt));
     },
