@@ -15,6 +15,9 @@ import { canDrop, dropFeeCents, miles, money } from "@/lib/util";
 type Mode = "any" | "pickup" | "dropoff";
 const FILTER_KEY = "handedLocal.filters";
 const RADII = [5, 10, 15, 25];
+const CAT_ICON: Record<string, string> = {
+  All: "✨", Apparel: "👕", Jewelry: "💍", Home: "🏡", "Candles & soap": "🕯️", "Art & paper": "🎨", Kids: "🧸", "Food & honey": "🍯",
+};
 // Saved filters from before may hold any number; snap up to the nearest choice.
 const snap = (r: number) => RADII.find((x) => x >= r) ?? RADII[RADII.length - 1];
 
@@ -94,7 +97,7 @@ export default function BrowsePage() {
         <div className="chips" role="group" aria-label="Category">
           {["All", ...CATEGORIES].map((c) => (
             <button key={c} className={`chip ${cat === c ? "on" : ""}`} aria-pressed={cat === c} onClick={() => setCat(c)}>
-              {c}
+              <span aria-hidden="true">{CAT_ICON[c] ?? ""}</span> {c}
             </button>
           ))}
         </div>
@@ -114,7 +117,21 @@ export default function BrowsePage() {
               <SellerCard key={s.id} s={s} d={d} selected={sel === s.id} onHover={() => setSel(s.id)} onOpen={() => router.push(`/shop/${s.slug}`)} />
             ))
           ) : (
-            <div className="card empty">No makers match yet. Try a bigger distance or another category.</div>
+            <div className="card parcel nomakers">
+              <svg width="72" height="60" viewBox="0 0 72 60" aria-hidden="true"><path d="M6 20 36 8l30 12v30L36 58 6 50z" fill="#d9bd92" /><path d="M6 20l30 12 30-12M36 32v26" stroke="#a7834f" strokeWidth="2" fill="none" /><path d="M21 14l30 12v9" stroke="var(--hot)" strokeWidth="6" fill="none" /></svg>
+              <h3>{sellers?.length ? "No makers match that yet" : "Makers are moving in"}</h3>
+              <p>
+                {sellers?.length
+                  ? "Try a bigger distance, another category, or clear your search."
+                  : "Handed Local is just opening. New shops show up here as soon as they're approved."}
+              </p>
+              <div className="acts" style={{ justifyContent: "center" }}>
+                {sellers?.length ? (
+                  <button className="btn" onClick={() => { setRadius(RADII[RADII.length - 1]); setCat("All"); setMode("any"); setQ(""); }}>Show every maker</button>
+                ) : null}
+                <Link className={sellers?.length ? "btn alt" : "btn"} href="/join">Make things? Apply to sell</Link>
+              </div>
+            </div>
           )}
           {list.length > inRange.length && (
             <p className="meta">
@@ -135,6 +152,15 @@ export default function BrowsePage() {
           <div className="maplegend">Pins show the neighborhood. The exact spot is shared after a maker accepts.</div>
         </div>
       </div>
+      <section className="steps" aria-labelledby="steps-h">
+        <h2 id="steps-h">How Handed Local works</h2>
+        <ol>
+          <li><span className="num">1</span><b>Find a maker nearby</b><span>Browse handmade shops in your town and pick something you love.</span></li>
+          <li><span className="num">2</span><b>Request and pay</b><span>Choose pickup or drop-off and a day. You pay securely by card.</span></li>
+          <li><span className="num">3</span><b>Get it handed over</b><span>Grab it from their porch or get it at your door. No boxes, no shipping.</span></li>
+        </ol>
+        <Link className="btn alt" href="/how-it-works">More about how it works</Link>
+      </section>
     </>
   );
 }
@@ -153,9 +179,8 @@ function SellerCard({ s, d, selected, onHover, onOpen }: { s: Seller; d: number;
       <ShopAvatar s={s} />
       <div>
         <h3>{s.name}</h3>
-        <div className="meta">
-          {s.town} · {d.toFixed(1)} mi away{s.pickupHours ? ` · ${s.pickupHours}` : ""}
-        </div>
+        <div className="meta">📍 {s.town}, {d.toFixed(1)} miles away</div>
+        {s.offersPickup && s.pickupHours ? <div className="meta">🕒 Pickup {s.pickupHours}</div> : null}
         <div className="tags">
           {s.offersPickup && <span className="tag">Pickup</span>}
           {dr ? (

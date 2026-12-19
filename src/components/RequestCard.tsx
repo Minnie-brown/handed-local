@@ -123,19 +123,32 @@ export function RequestCard({ r, forSeller }: { r: RequestView; forSeller: boole
 
   return (
     <article className="card req">
-      <ProductArt kind={p.artKind} color={p.artColor} bg={p.artBg} imageUrl={p.imageUrl} />
-      <div>
-        <div className="top">
-          <b>{p.name}{r.qty > 1 ? ` × ${r.qty}` : ""}</b>
+      <div className="req-head">
+        <ProductArt kind={p.artKind} color={p.artColor} bg={p.artBg} imageUrl={p.imageUrl} />
+        <div>
+          <b className="req-title">{p.name}{r.qty > 1 ? ` × ${r.qty}` : ""}</b>
           <span className={`st ${r.status}`}>{LABEL[r.status]}</span>
         </div>
-        <div className="meta">
-          {forSeller ? <>{r.buyerName} · {r.buyerTown} · </> : <><Link href={`/shop/${r.sellerSlug}`}>{r.sellerName}</Link> · </>}
-          {r.method === "pickup" ? "Pickup" : "Drop-off"} · {fmtDate(r.date)} · {r.slot}
-        </div>
-        <div className="meta">
-          {money(total)} total{r.feeCents ? ` incl. ${money(r.feeCents)} drop-off` : ""} · saves about {money(saved)} vs shipping
-        </div>
+      </div>
+      <div className="req-body">
+        <ul className="facts">
+          <li>
+            <span className="k">{forSeller ? "Buyer" : "Maker"}</span>
+            <span>{forSeller ? <>{r.buyerName}, {r.buyerTown}</> : <Link href={`/shop/${r.sellerSlug}`}>{r.sellerName}</Link>}</span>
+          </li>
+          <li>
+            <span className="k">{r.method === "pickup" ? "Pickup" : "Drop-off"}</span>
+            <span>{fmtDate(r.date)}, {r.slot}</span>
+          </li>
+          <li>
+            <span className="k">Total</span>
+            <span>
+              <b>{money(total)}</b>
+              {r.feeCents ? ` (includes ${money(r.feeCents)} drop-off)` : ""}
+              {saved > 0 ? <span className="save-note"> · saves about {money(saved)} on shipping</span> : null}
+            </span>
+          </li>
+        </ul>
         {forSeller && r.method === "dropoff" && r.dropoffAddress && r.status !== "declined" && r.status !== "cancelled" && (
           <div className="note"><b>Drop-off at:</b> {r.dropoffAddress}</div>
         )}
