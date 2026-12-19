@@ -109,8 +109,19 @@ export function Header() {
       </header>
       {hero && (
         <div className="hero">
-          <h1>{hero[0]}</h1>
-          <p>{hero[1]}</p>
+          <div className="hero-in">
+            <div>
+              <h1>{hero[0]}</h1>
+              <p>{hero[1]}</p>
+            </div>
+            {path === "/" && (
+              <div className="label" aria-hidden="true">
+                <div className="lr"><b>FROM</b><span>A maker near you</span></div>
+                <div className="lr"><b>TO</b><span>Your porch or theirs</span></div>
+                <div className="stamp">Handed over · No shipping</div>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </>

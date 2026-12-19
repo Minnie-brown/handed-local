@@ -1,11 +1,14 @@
-/* Handed Local: clean white with one pink accent.
-   Colors: ink for text, mute for secondary text, line for borders, soft for quiet backgrounds,
-   hot (pink) for every main action and highlight. Other colors only appear in small status tags. */
+/* Handed Local: clean white, light brown kraft-paper touches (like a parcel on the doorstep),
+   black text, and pink as the one pop of color.
+   Colors: ink (black) for text, mute for secondary text, line for borders, soft for quiet warm backgrounds,
+   kraft for the parcel-paper pieces (page title band, footer, labels), hot (pink) for every main action
+   and highlight. Other colors only appear in small status tags. */
 :root{color-scheme:light;
---bg:#ffffff;--soft:#f7f6f9;--ink:#1d1b22;--mute:#6b6874;
---card:#ffffff;--line:#ebe9ef;
+--bg:#ffffff;--soft:#faf5ee;--ink:#1d1b22;--mute:#6e665c;
+--card:#ffffff;--line:#ece3d6;
+--kraft:#e4cfac;--kraft-lt:#f4eadb;--kraft-dk:#7a5a35;--tape:#f7b6cf;
 --plum:#1d1b22;--pink:#fde4ee;--acc:#ffb400;--hot:#e5337a;--hotdk:#b81c5c;--sky:#2f9be0;--mint:#16a37a;--ok:#1f8a5b;--no:#c0283f;
---land:#f6f4f8;--water:#dcedf8;--ring:#e6d3de;
+--land:#f8f2e9;--water:#dcedf8;--ring:#e6d3de;
 --r:16px;--r-sm:12px;--wrap:1120px;
 --shadow:0 1px 2px rgba(20,16,30,.04),0 2px 8px rgba(20,16,30,.04)}
 *{box-sizing:border-box;min-width:0}
@@ -52,11 +55,10 @@ nav .n{background:var(--hot);color:#fff;border-radius:999px;font-size:12px;line-
 .banner a{color:inherit}
 
 /* Page title under the header */
-.hero{max-width:var(--wrap);margin:auto;padding:28px 20px 4px;display:grid;gap:6px}
 .hero h1{font-size:clamp(28px,4.4vw,40px);color:var(--ink)}
 .hero h1 span{color:var(--hot)}
-.hero p{color:var(--mute);max-width:640px;font-size:17px}
-@media(max-width:820px){.hero{padding:20px 16px 0}.hero p{font-size:16px}}
+.hero p{color:#5b4428;max-width:640px;font-size:17px}
+@media(max-width:820px){.hero p{font-size:16px}}
 .pagehead{background:#fff}
 
 main{max-width:var(--wrap);margin:auto;padding:20px 20px 32px}
@@ -274,3 +276,55 @@ footer .fine{flex:1 1 100%;font-size:13px}
 .review dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .st.approved{background:#e3f5ec;color:#0d5234}.st.rejected{background:var(--soft);color:var(--mute)}
 .preview{background:var(--pink);color:var(--hotdk);border-radius:var(--r-sm);padding:10px 12px;font-weight:700;margin-bottom:14px}
+
+/* ---------- Parcel look: kraft paper, packing tape, shipping labels ---------- */
+/* Kraft paper texture: warm brown with faint fibers (an inline SVG noise, no image files). */
+.kraft,.hero,footer{background-color:var(--kraft);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .32 0 0 0 0 .18 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* The page title sits on a kraft band, like the top of a box, with a strip of pink packing tape. */
+.hero{max-width:none;margin:0;padding:0;display:block;position:relative;border-bottom:1px solid #d6bd96}
+.hero::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:repeating-linear-gradient(-45deg,var(--tape) 0 10px,#fbcfe0 10px 20px);opacity:.9}
+.hero-in{max-width:var(--wrap);margin:auto;padding:34px 20px 26px;display:flex;gap:20px 32px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.hero-in>div:first-child{display:grid;gap:6px;flex:1 1 420px}
+@media(max-width:820px){.hero-in{padding:24px 16px 18px}}
+
+/* A white shipping label on the home page title band. */
+.label{background:#fff;border:2px solid var(--ink);border-radius:6px;padding:10px 14px;font-size:13px;line-height:1.35;transform:rotate(-2deg);box-shadow:2px 3px 0 rgba(60,40,15,.18);display:grid;gap:6px;min-width:220px;flex:none}
+.label .lr{display:grid;grid-template-columns:42px minmax(0,1fr);gap:6px}
+.label .lr b{font-size:11px;letter-spacing:.08em;color:var(--mute)}
+.label .lr span{font-weight:800}
+.label .stamp{border-top:2px dashed var(--ink);padding-top:6px;font:800 12px var(--font-display),"Baloo 2";letter-spacing:.06em;color:var(--hot);text-transform:uppercase}
+@media(max-width:620px){.label{display:none}}
+
+/* Demo-mode note: a strip of kraft. */
+.banner{background:var(--kraft-lt);color:var(--kraft-dk);border-bottom:1px solid #e6d5bb}
+
+/* Footer: the bottom of the box. */
+footer{border-top:0;color:#5b4428;position:relative}
+footer::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:repeating-linear-gradient(-45deg,var(--tape) 0 10px,#fbcfe0 10px 20px);opacity:.9}
+footer .bar{padding-top:24px}
+footer .bar a{color:var(--ink)}
+footer .btn.alt{background:#fff8ee;border-color:#cdb089}
+
+/* Cards that should feel like a parcel: kraft with a piece of pink tape. */
+.parcel{position:relative;background-color:var(--kraft-lt);border-color:#e3cfae;box-shadow:none}
+.parcel::before{content:"";position:absolute;top:-9px;left:50%;width:84px;height:18px;margin-left:-42px;background:var(--tape);opacity:.85;transform:rotate(-3deg);border-radius:2px}
+.promo{background-color:var(--kraft-lt);border-color:#e3cfae}
+.promo h3{color:var(--ink)}
+.price-card.feature{background:#fff}
+
+/* Warm kraft fills for the quieter boxes (pickup info, number tiles, dialog top). */
+.seller:hover,.prod:hover{border-color:#d6bd96}
+.how div{background:var(--kraft-lt)}
+.stats div{background:var(--kraft-lt);border-color:#e9d9c0}
+.info-intro{background:var(--kraft-lt)}
+.dh{background:var(--kraft-lt);border-bottom-color:#e6d5bb}
+.note{background:var(--soft)}
+.maplegend{background:var(--soft)}
+
+/* Section headings get a small pink underline, like a label stripe. */
+.panel .group h2::after,.info>section>h2::after{content:"";display:block;width:36px;height:4px;border-radius:2px;background:var(--hot);margin-top:6px}
+
+/* Tags look like little shipping stickers. */
+.tag.x{background:var(--kraft-lt);color:var(--kraft-dk)}
+.kicker,.kicker.pink,.kicker.sky,.kicker.yellow,.kicker.mint{background:var(--ink);color:#fff}
