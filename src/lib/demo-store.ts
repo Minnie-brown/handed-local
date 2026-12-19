@@ -30,6 +30,8 @@ interface DemoRequest {
   sellerReply: string;
   buyerSeen: boolean;
   createdAt: number;
+  handoffPhotoPath?: string | null;
+  handoffAt?: number | null;
 }
 
 interface DemoState {
@@ -192,7 +194,7 @@ export function createDemoStore(): DataStore {
     async privatePickupAddress(sellerId) {
       return load().addresses[sellerId] ?? "";
     },
-    async setStatus(requestId: string, action: StatusAction, reply = "") {
+    async setStatus(requestId: string, action: StatusAction, reply = "", handoffPhoto?: Blob) {
       const r = load().requests.find((x) => x.id === requestId);
       if (!r) throw new Error("Request not found.");
       const msg = reply.trim();
@@ -203,13 +205,19 @@ export function createDemoStore(): DataStore {
       } else if (action === "ready" && r.status === "accepted") {
         Object.assign(r, { status: "ready", buyerSeen: false });
       } else if (action === "complete" && (r.status === "accepted" || r.status === "ready")) {
-        r.status = "completed";
+        if (!handoffPhoto) throw new Error("Take a hand-off photo to finish this order.");
+        // Demo keeps a small copy of the photo in this browser.
+        const small = await shrinkPhoto(new File([handoffPhoto], "h.jpg", { type: "image/jpeg" }), 600, 0.75);
+        Object.assign(r, { status: "completed", handoffPhotoPath: await blobToDataUrl(small), handoffAt: Date.now(), buyerSeen: false });
       } else if (action === "cancel" && r.status === "pending" && r.mine) {
         r.status = "cancelled";
       } else {
         throw new Error(`Can't ${action} a request that is ${r.status}.`);
       }
       save();
+    },
+    async handoffPhotoUrl(path) {
+      return path; // demo stores the photo itself
     },
     async updateSettings(sellerId, s: HandoffSettings) {
       const { pickupAddress, ...pub } = s;

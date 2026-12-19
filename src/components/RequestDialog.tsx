@@ -37,7 +37,7 @@ export function RequestDialog({
   const [err, setErr] = useState<string | null>(null);
   const [pay, setPay] = useState<{ requestId: string; clientSecret: string } | null>(null);
   const byCard = paymentsOn && s.acceptsCards;
-  const maxDate = byCard ? today(6) : today(90);
+  const maxDate = today(90);
 
   useEffect(() => {
     ref.current?.showModal();
@@ -137,7 +137,7 @@ export function RequestDialog({
             <label>Quantity<input type="number" min={1} max={20} value={qty} onChange={(e) => setQty(+e.target.value)} /></label>
             <label>Date<input type="date" min={today()} max={maxDate} value={date} onChange={(e) => setDate(e.target.value)} /></label>
           </div>
-          {tooFar && <p className="meta" style={{ margin: 0, color: "var(--no)" }}>Card payments can be held for up to 6 days. Pick a date by {maxDate}.</p>}
+          {tooFar && <p className="meta" style={{ margin: 0, color: "var(--no)" }}>Pick a date by {maxDate}.</p>}
           {badDay && <p className="meta" style={{ margin: 0, color: "var(--no)" }}>{s.name} does pickups on {s.pickupDays.join(", ")}. Pick one of those days.</p>}
           <label>
             Time
@@ -167,7 +167,7 @@ export function RequestDialog({
           </div>
           <p className="meta" style={{ margin: 0 }}>
             {byCard
-              ? "Next, your card is held (not charged). You're only charged when the maker hands it over. Card requests can be up to 6 days out."
+              ? "Next, pay by card. If the maker declines or you cancel before they accept, you're refunded in full."
               : "Pay by card in the app. The maker has to accept before anything is final."}
           </p>
           {err && <div className="err">{err}</div>}

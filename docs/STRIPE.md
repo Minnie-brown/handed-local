@@ -9,16 +9,18 @@ mode** first. Nothing real is charged in test mode.
    details, and the bank account for payouts). Every order is paid by card in
    the app, so a shop stays hidden from buyers until its maker has done this
    (after running `0006_cards_required.sql`). This includes LULILY Designs.
-2. A buyer requests an item from a maker who takes cards. The buyer's card is
-   **held** (authorized), not charged. Only then does the maker see the request.
-3. The maker declines, or the buyer cancels: the hold is released and the
-   buyer isn't charged.
-4. The maker taps **Handed over**: the card is charged. Stripe sends the maker
-   the full total. There's no fee per sale (makers pay the monthly plan instead).
-   Stripe's own processing fee (about 2.9% + 30¢ in the US) is paid by Handed
-   Local's Stripe account.
-
-A card hold lasts about 7 days, so card requests can be for at most 6 days ahead.
+2. A buyer requests an item and **pays by card right away**. Only then does
+   the maker see the request.
+3. The maker declines, or the buyer cancels before the maker accepts: the
+   payment is **refunded** in full (and taken back from the maker's payout).
+4. At hand-off the maker taps **Take hand-off photo** and snaps a photo of the
+   item at the pickup spot or the buyer's door. The photo is saved privately
+   (only that maker and buyer can see it) as proof of delivery, and the order
+   is marked complete. The maker gets the full total (sent to their Stripe
+   balance when the buyer pays). There's no fee
+   per sale (makers pay the monthly plan instead). Stripe's own processing fee
+   (about 2.9% + 30¢ in the US) is paid by Handed Local's Stripe account, and
+   isn't returned by Stripe when an order is refunded.
 
 ## Keys: what's safe and what's secret
 
@@ -109,9 +111,12 @@ This lets Stripe tell the app when a card is held, charged or released.
 4. In a private browser window, sign up as a second person and request an
    item from your shop. Pay with test card `4242 4242 4242 4242`, any future
    date, any 3-digit code, any ZIP.
-5. In your hub, accept the request, then tap **Handed over**. In Stripe →
-   **Payments**, the payment shows as succeeded, with a transfer to your
-   connected account.
+5. In Stripe → **Payments**, the payment already shows as succeeded, with a
+   transfer to your connected account. In your hub, accept the request, then
+   tap **Take hand-off photo** and pick any photo. The order shows as
+   Completed with the photo.
+6. Try a refund: send another request, then **Decline** it. In Stripe →
+   **Payments**, it shows as refunded.
 
 ## Part 6b. The Maker plan ($19.99 a month)
 

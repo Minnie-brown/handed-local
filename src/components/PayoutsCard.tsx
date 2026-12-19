@@ -51,7 +51,7 @@ export function PayoutsCard() {
       {!st && !err && <p className="meta" style={{ margin: 0 }}>Checking…</p>}
       {st && !st.connected && (
         <>
-          <p style={{ margin: 0 }}>Buyers pay for every order by card in the app. Their card is held when they request, and you&apos;re paid when you tap Handed over. Stripe asks for your details and the bank account for payouts. Your shop appears to buyers once this is done.</p>
+          <p style={{ margin: 0 }}>Buyers pay for every order by card in the app. They pay when they send a request, and the money goes to your bank through Stripe. When you hand an order over, you snap a photo as proof of delivery. Stripe asks for your details and the bank account for payouts. Your shop appears to buyers once this is done.</p>
           <button className="btn hot" disabled={busy} onClick={() => go("onboard")}>Set up payouts with Stripe</button>
         </>
       )}
@@ -63,7 +63,7 @@ export function PayoutsCard() {
       )}
       {st && st.active && (
         <>
-          <p style={{ margin: 0 }}>You&apos;re taking card payments. New requests are paid by card and held until hand-off.</p>
+          <p style={{ margin: 0 }}>You&apos;re taking card payments. Buyers pay by card when they request, and the money goes to your bank.</p>
           <button className="btn alt" disabled={busy} onClick={() => go("dashboard")}>View payouts in Stripe</button>
         </>
       )}

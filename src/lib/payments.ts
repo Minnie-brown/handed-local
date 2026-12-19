@@ -13,7 +13,7 @@ export async function applyPaymentIntent(pi: Stripe.PaymentIntent): Promise<stri
   const r = await must(admin().from("requests").select("id, status, payment_status").eq("payment_intent_id", pi.id).maybeSingle());
   if (!r || r.payment_status === next) return r?.payment_status ?? null;
   // Never move backwards (a late "held" event must not undo a capture or release).
-  const order = ["none", "awaiting", "authorized", "captured", "canceled"];
+  const order = ["none", "awaiting", "authorized", "captured", "canceled", "refunded"];
   if (order.indexOf(next) < order.indexOf(r.payment_status)) return r.payment_status;
   await must(admin().from("requests").update({ payment_status: next }).eq("id", r.id));
   return next;
