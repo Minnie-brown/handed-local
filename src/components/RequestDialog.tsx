@@ -168,7 +168,7 @@ export function RequestDialog({
           <p className="meta" style={{ margin: 0 }}>
             {byCard
               ? "Next, your card is held (not charged). You're only charged when the maker hands it over. Card requests can be up to 6 days out."
-              : "Pay the maker at hand-off. The maker has to accept before anything is final."}
+              : "Pay by card in the app. The maker has to accept before anything is final."}
           </p>
           {err && <div className="err">{err}</div>}
           <button className="btn hot" type="submit" disabled={!method || badDay || tooFar || busy || sampleOnly}>

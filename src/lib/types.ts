@@ -153,6 +153,8 @@ export interface AdminShop {
   links: string;
   process: string;
   productCount: number;
+  /** Payouts set up with Stripe (needed before the shop appears). */
+  acceptsCards: boolean;
 }
 
 export interface NewProduct {
