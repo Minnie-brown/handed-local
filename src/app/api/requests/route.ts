@@ -34,7 +34,7 @@ export const POST = handle(async (req: Request) => {
       {
         amount,
         currency: "usd",
-        capture_method: "manual", // hold now, charge at hand-off
+        // Charged right away. Declined or cancelled orders are refunded.
         allowed_payment_method_types: ["card"],
         ...(fee > 0 ? { application_fee_amount: fee } : {}),
         transfer_data: { destination: acct.stripe_account_id },

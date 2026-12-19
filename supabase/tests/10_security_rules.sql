@@ -100,6 +100,10 @@ select update_request_status((select id from requests where method='pickup'),'ac
 reset role;
 update requests set payment_status = 'captured' where method = 'pickup'; -- server: Handed over charges the card
 set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select update_request_status((select id from requests where method='pickup'),'complete',''); -- expect "Take a hand-off photo"
+reset role;
+update requests set handoff_photo_path = id || '/photo.jpg', handoff_at = now() where method = 'pickup'; -- server: photo checked
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 select update_request_status((select id from requests where method='pickup'),'complete',''); -- accepted->completed allowed
 select update_request_status((select id from requests where method='dropoff'),'ready',''); -- pending->ready not allowed
 reset role;

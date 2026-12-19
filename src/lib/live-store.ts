@@ -90,6 +90,8 @@ const toRequest = (r: Row): RequestView => ({
   buyerSeen: r.buyer_seen,
   createdAt: new Date(r.created_at).getTime(),
   pickupAddress: null,
+  handoffPhotoPath: r.handoff_photo_path ?? null,
+  handoffAt: r.handoff_at ? new Date(r.handoff_at).getTime() : null,
 });
 
 const SELLER_COLS = "*, products(*)";
@@ -195,9 +197,24 @@ export function createLiveStore(url: string, key: string, payments = false): Dat
       const row = check(await sb.from("seller_private").select("pickup_address").eq("seller_id", sellerId).maybeSingle()) as Row | null;
       return row?.pickup_address ?? "";
     },
-    async setStatus(requestId: string, action: StatusAction, reply = "") {
-      await api(`/api/requests/${requestId}/status`, { action, reply });
+    async setStatus(requestId: string, action: StatusAction, reply = "", handoffPhoto?: Blob) {
+      let photoPath: string | undefined;
+      if (action === "complete") {
+        if (!handoffPhoto) throw new Error("Take a hand-off photo to finish this order.");
+        photoPath = `${requestId}/${crypto.randomUUID()}.jpg`;
+        const up = await sb.storage.from("handoffs").upload(photoPath, handoffPhoto, { contentType: "image/jpeg", upsert: false });
+        if (up.error) {
+          throw new Error(up.error.message.includes("row-level security")
+            ? "Only the maker can add a hand-off photo, while the order is open."
+            : up.error.message.includes("not found") ? "The database is missing the hand-off photo update (0007_handoff_photos.sql)." : up.error.message);
+        }
+      }
+      await api(`/api/requests/${requestId}/status`, { action, reply, photoPath });
       notify();
+    },
+    async handoffPhotoUrl(path) {
+      const res = await sb.storage.from("handoffs").createSignedUrl(path, 3600);
+      return res.data?.signedUrl ?? null;
     },
     async updateSettings(sellerId, s: HandoffSettings) {
       check(await sb.from("sellers").update({

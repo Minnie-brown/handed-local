@@ -1,6 +1,6 @@
 export type Method = "pickup" | "dropoff";
 export type Status = "pending" | "accepted" | "ready" | "completed" | "declined" | "cancelled";
-export type PaymentStatus = "none" | "awaiting" | "authorized" | "captured" | "canceled";
+export type PaymentStatus = "none" | "awaiting" | "authorized" | "captured" | "canceled" | "refunded";
 export type ReviewStatus = "pending" | "approved" | "rejected";
 export type PlanStatus = "none" | "trialing" | "active" | "past_due" | "canceled" | "exempt";
 export type StatusAction = "accept" | "decline" | "ready" | "complete" | "cancel";
@@ -88,6 +88,9 @@ export interface RequestView {
   sellerReply: string;
   buyerSeen: boolean;
   createdAt: number;
+  /** Hand-off photo the maker took when handing the order over. */
+  handoffPhotoPath?: string | null;
+  handoffAt?: number | null;
   /** Only filled for the buyer once a pickup is accepted. */
   pickupAddress?: string | null;
 }
@@ -202,7 +205,10 @@ export interface DataStore {
   myShops(): Promise<Seller[]>;
   shopRequests(sellerId: string): Promise<RequestView[]>;
   privatePickupAddress(sellerId: string): Promise<string>;
-  setStatus(requestId: string, action: StatusAction, reply?: string): Promise<void>;
+  /** "complete" needs the hand-off photo (already shrunk); saving it charges the buyer's card. */
+  setStatus(requestId: string, action: StatusAction, reply?: string, handoffPhoto?: Blob): Promise<void>;
+  /** A viewable link for a hand-off photo (private: only the order's maker and buyer). */
+  handoffPhotoUrl(path: string): Promise<string | null>;
   updateSettings(sellerId: string, settings: HandoffSettings): Promise<void>;
   createShop(input: NewShop): Promise<Seller>;
   addProduct(sellerId: string, input: NewProduct): Promise<void>;

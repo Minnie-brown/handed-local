@@ -10,7 +10,7 @@ import { money } from "@/lib/util";
 let stripePromise: Promise<Stripe | null> | null = null;
 const getStripe = () => (stripePromise ??= loadStripe(STRIPE_PUBLISHABLE_KEY));
 
-/** Card form. The card is authorized (held) now and only charged when the maker hands the item over. */
+/** Card form. The buyer pays now; a declined or cancelled order is refunded. */
 export function PayStep(props: { clientSecret: string; requestId: string; totalCents: number; sellerName: string; onDone: () => Promise<void> }) {
   return (
     <Elements
@@ -52,7 +52,7 @@ function PayForm({ requestId, totalCents, sellerName, onDone }: { requestId: str
   return (
     <form className="db f" onSubmit={pay}>
       <p style={{ margin: 0 }}>
-        <b>{money(totalCents)}</b> will be held on your card now and only charged when {sellerName} hands it over. If they decline, the hold is released.
+        <b>{money(totalCents)}</b> will be charged to your card now. If {sellerName} declines, or you cancel before they accept, you&apos;re refunded in full.
       </p>
       <PaymentElement />
       {err && <div className="err">{err}</div>}

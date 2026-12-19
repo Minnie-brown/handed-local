@@ -1,5 +1,6 @@
-// Move a request along (accept, decline, ready, handed over, cancel) and keep the card in step:
-// handed over charges the held card; decline or cancel releases the hold.
+// Move a request along (accept, decline, ready, handed over, cancel) and keep the money in step.
+// Buyers pay when they request. Handed over needs the maker's hand-off photo.
+// Decline or cancel refunds the payment (or releases an older card hold).
 import { admin, caller, handle, HttpError, json, must, rpc, stripe } from "@/lib/server";
 
 export const runtime = "nodejs";
@@ -9,7 +10,7 @@ const ACTIONS = new Set(["accept", "decline", "ready", "complete", "cancel"]);
 export const POST = handle(async (req: Request, ctx: { params: Promise<{ id: string }> }) => {
   const { user, db } = await caller(req);
   const { id } = await ctx.params;
-  const { action, reply = "" } = (await req.json()) as { action: string; reply?: string };
+  const { action, reply = "", photoPath } = (await req.json()) as { action: string; reply?: string; photoPath?: string };
   if (!ACTIONS.has(action)) throw new HttpError(400, "Unknown action.");
 
   const r = await must(admin().from("requests")
@@ -20,6 +21,18 @@ export const POST = handle(async (req: Request, ctx: { params: Promise<{ id: str
     } | null;
   if (!r) throw new HttpError(404, "Request not found.");
   const isSeller = r.seller?.owner_id === user.id;
+
+  // Handed over: check the photo is really in this order's folder, then record it.
+  if (action === "complete") {
+    if (!isSeller) throw new HttpError(403, "Only the shop can do that.");
+    if (r.status !== "accepted" && r.status !== "ready") throw new HttpError(409, `Can't hand over a request that is ${r.status}.`);
+    const file = typeof photoPath === "string" && photoPath.startsWith(`${r.id}/`) ? photoPath.slice(r.id.length + 1) : "";
+    if (!/^[A-Za-z0-9-]{1,64}\.jpg$/.test(file)) throw new HttpError(400, "Take a hand-off photo to finish this order.");
+    const { data: files, error } = await admin().storage.from("handoffs").list(r.id, { search: file });
+    if (error) throw error;
+    if (!files?.some((f) => f.name === file)) throw new HttpError(400, "The hand-off photo didn't upload. Please take it again.");
+    await must(admin().from("requests").update({ handoff_photo_path: `${r.id}/${file}`, handoff_at: new Date().toISOString() }).eq("id", r.id));
+  }
 
   if (action === "complete" && isSeller && r.payment_status === "authorized" && r.payment_intent_id
       && (r.status === "accepted" || r.status === "ready")) {
@@ -32,7 +45,7 @@ export const POST = handle(async (req: Request, ctx: { params: Promise<{ id: str
         await must(admin().from("requests").update({ payment_status: "captured" }).eq("id", r.id));
       } else if (pi.status === "canceled") {
         await must(admin().from("requests").update({ payment_status: "canceled" }).eq("id", r.id));
-        throw new HttpError(409, "The card hold expired before hand-off, so the card wasn't charged. Collect payment in person, then tap Handed over again.");
+        throw new HttpError(409, "The card hold expired before hand-off, so the card wasn't charged. Ask the buyer to send a new request, then hand it over on that one.");
       } else {
         throw e;
       }
@@ -41,7 +54,19 @@ export const POST = handle(async (req: Request, ctx: { params: Promise<{ id: str
 
   await rpc(db, "update_request_status", { p_request_id: id, p_action: action, p_reply: reply });
 
-  if ((action === "decline" || action === "cancel") && r.payment_intent_id
+  if ((action === "decline" || action === "cancel") && r.payment_intent_id && r.payment_status === "captured") {
+    // Paid up front: give the buyer their money back, and take it back from the maker's payout.
+    try {
+      await stripe().refunds.create(
+        { payment_intent: r.payment_intent_id, reverse_transfer: true, metadata: { request_id: r.id } },
+        { idempotencyKey: `refund-${r.id}` },
+      );
+    } catch (e) {
+      console.error("Refund failed", r.payment_intent_id, e);
+      throw new HttpError(502, `The order was ${action === "decline" ? "declined" : "cancelled"}, but the refund didn't go through. Handed Local will refund it from Stripe. (${(e as Error).message ?? ""})`);
+    }
+    await must(admin().from("requests").update({ payment_status: "refunded" }).eq("id", r.id));
+  } else if ((action === "decline" || action === "cancel") && r.payment_intent_id
       && (r.payment_status === "awaiting" || r.payment_status === "authorized")) {
     try {
       await stripe().paymentIntents.cancel(r.payment_intent_id, {}, { idempotencyKey: `cancel-${r.id}` });

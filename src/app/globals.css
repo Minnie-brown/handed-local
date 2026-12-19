@@ -328,3 +328,7 @@ footer .btn.alt{background:#fff8ee;border-color:#cdb089}
 /* Tags look like little shipping stickers. */
 .tag.x{background:var(--kraft-lt);color:var(--kraft-dk)}
 .kicker,.kicker.pink,.kicker.sky,.kicker.yellow,.kicker.mint{background:var(--ink);color:#fff}
+
+/* Hand-off photo (proof of delivery) */
+.handoff{margin:8px 0 0;display:grid;gap:4px;justify-items:start}
+.handoff-photo{display:block;width:160px;height:120px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--soft,#f6f1e9);margin-top:6px}

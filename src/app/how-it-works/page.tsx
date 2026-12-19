@@ -10,7 +10,7 @@ const FEE = Math.min(50, Math.max(0, Number(process.env.PLATFORM_FEE_PERCENT || 
 const FAQ: [string, React.ReactNode][] = [
   ["Do buyers pay anything to use Handed Local?", "No. Buyers pay only the maker's price, plus a drop-off fee if they choose drop-off. There's no shipping and no service fee."],
   ["Where do pickups happen?", "Wherever the maker sets: a porch, a studio, a market stall. Buyers see the general area on the map. The exact address is shared only after the maker accepts a request."],
-  ["When is a buyer's card charged?", "When they send a request, the card is only held. It's charged when the maker marks the order as handed over. If the maker declines or the request is cancelled, the hold is released."],
+  ["When is a buyer's card charged?", "When they send a request. If the maker declines, or the buyer cancels before the maker accepts, the payment is refunded in full. At hand-off the maker takes a photo as proof of delivery."],
   ["How do makers get paid?", "Through Stripe, the same payment company used by millions of online shops. Every order is paid by card in the app. Makers connect a free Stripe account from the Seller hub, and the money from each hand-off goes to their bank."],
   ["Is Handed Local juried?", "Yes. Every maker applies and is reviewed before their shop appears on the map, so everything you find here is handmade by a local maker. Resellers and mass-produced goods aren't accepted."],
   ["When do the free months start?", `On the day a maker's shop is approved. After ${FREE_MONTHS} months the plan is ${PLAN_PRICE} a month, and makers add a card in the Seller hub to keep their shop on the map.`],
@@ -38,7 +38,7 @@ export default function HowItWorks() {
             <li><b>Browse the map.</b> See makers within a few miles of you, by category.</li>
             <li><b>Send a request.</b> Pick an item, choose pickup or drop-off, and a day that works.</li>
             <li><b>The maker replies.</b> Once they accept, you get the pickup spot or a drop-off time.</li>
-            <li><b>Meet and collect.</b> Your card is charged only when the item is handed over.</li>
+            <li><b>Pay and collect.</b> You pay by card when you request, and you&apos;re refunded if the maker declines. The maker snaps a photo at hand-off as proof of delivery.</li>
           </ol>
           <Link className="btn" href="/">Find makers near you</Link>
         </section>
@@ -51,7 +51,7 @@ export default function HowItWorks() {
             <li><b>Set up your shop.</b> Add your items and photos, and set your pickup days and hours.</li>
             <li><b>Choose how far you&apos;ll go.</b> Offer porch pickup, local drop-off, or both, with your own drop-off fee.</li>
             <li><b>Accept the requests you want.</b> Your exact address stays private until you accept.</li>
-            <li><b>Get paid at hand-off.</b> Card payments go straight to your bank through Stripe.</li>
+            <li><b>Get paid, snap the hand-off.</b> Buyers pay up front, the money goes to your bank through Stripe, and a quick photo at hand-off records the delivery.</li>
           </ol>
           <Link className="btn" href="/join">Apply as a maker</Link>
         </section>
