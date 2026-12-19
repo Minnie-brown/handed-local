@@ -34,24 +34,24 @@ export default function ShopPage() {
     <>
       {back}
       {!s.isOpen && <div className="preview">Preview: buyers can&apos;t see this shop yet. It appears on the map once it&apos;s approved and on a free month or the Maker plan.</div>}
-      <div className="shophead">
+      <div className="shophead parcel card">
         <div>
           <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
             <ShopAvatar s={s} size={72} />
             <div>
               <h2>{s.name}</h2>
-              <div className="meta">{s.town} · {d.toFixed(1)} mi from you · {s.views} shop views</div>
+              <div className="meta">📍 {s.town} · {d.toFixed(1)} mi from you</div>
             </div>
           </div>
           <p>{s.bio}</p>
         </div>
         <div className="how">
           <div>
-            <b>{s.offersPickup ? "Pickup" : "No pickup"}</b>
+            <b>🏡 {s.offersPickup ? "Pickup" : "No pickup"}</b>
             {s.offersPickup ? <>{s.pickupArea}{s.pickupArea && <br />}{s.pickupHours}</> : "This maker only drops off."}
           </div>
           <div>
-            <b>{s.offersDropoff ? "Drop-off" : "No drop-off"}</b>
+            <b>🚗 {s.offersDropoff ? "Drop-off" : "No drop-off"}</b>
             {s.offersDropoff
               ? dr
                 ? `To your door for ${money(dropFeeCents(s, d))} (within ${s.dropoffMiles} mi)`
@@ -60,6 +60,7 @@ export default function ShopPage() {
           </div>
         </div>
       </div>
+      <h2 className="sec">Items {items.length ? <span className="meta">({items.length})</span> : null}</h2>
       <div className="prods">
         {items.map((p) => (
           <div className="prod" key={p.id}>

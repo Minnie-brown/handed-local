@@ -48,7 +48,11 @@ export default function MyRequestsPage() {
         {mine.length ? (
           mine.map((r) => <RequestCard key={r.id} r={r} forSeller={false} />)
         ) : (
-          <div className="card empty">No requests yet. <Link href="/">Find a maker nearby</Link>.</div>
+          <div className="card parcel nomakers">
+            <h3>Nothing on the way yet</h3>
+            <p>When you request something from a maker, you&apos;ll follow it here, from &quot;waiting for the maker&quot; to &quot;handed over&quot;.</p>
+            <Link className="btn" href="/">Find a maker nearby</Link>
+          </div>
         )}
       </div>
     </>
