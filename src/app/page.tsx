@@ -122,7 +122,7 @@ export default function BrowsePage() {
               <button className="btn alt small" onClick={() => setRadius(RADII[RADII.length - 1])}>Show all</button>
             </p>
           )}
-          <div className="card promo">
+          <div className="card promo parcel">
             <h3>Make things? Get found by neighbors.</h3>
             <p style={{ margin: "6px 0 12px" }}>List your shop, set your pickup hours and how far you&apos;ll drive, and show up for buyers nearby.</p>
             <Link className="btn" href="/join">
