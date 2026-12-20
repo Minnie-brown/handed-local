@@ -1,12 +1,13 @@
 // Seller hub: start the Maker plan in Stripe Checkout. The free months carry over as a Stripe trial.
 import { ownShopForBilling } from "@/lib/billing";
 import { PLAN_PRICE_CENTS } from "@/lib/pricing";
-import { admin, caller, handle, HttpError, json, must, siteOrigin, stripe } from "@/lib/server";
+import { admin, caller, handle, HttpError, json, must, siteOrigin, stripe, limit } from "@/lib/server";
 
 export const runtime = "nodejs";
 
 export const POST = handle(async (req: Request) => {
   const { user } = await caller(req);
+  await limit(user.id, "billing_link", 20, 3600);
   const shop = await ownShopForBilling(user.id);
   if (shop.review_status !== "approved") throw new HttpError(400, "Your shop needs to be approved before you start a plan.");
   if (shop.plan_status === "exempt") throw new HttpError(400, "Your shop doesn't need a plan.");

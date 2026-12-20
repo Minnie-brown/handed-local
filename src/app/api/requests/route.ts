@@ -1,6 +1,6 @@
 // Buyer sends a request. The database checks the rules and works out the fee.
 // If the shop takes cards, we also start a card hold and return its client secret.
-import { admin, caller, handle, json, must, PLATFORM_FEE_PERCENT, rpc, stripe } from "@/lib/server";
+import { admin, body, caller, handle, HttpError, json, limit, must, PLATFORM_FEE_PERCENT, rpc, stripe, uuid } from "@/lib/server";
 
 export const runtime = "nodejs";
 
@@ -10,12 +10,20 @@ interface Body {
 }
 
 export const POST = handle(async (req: Request) => {
-  const { db } = await caller(req);
-  const b = (await req.json()) as Body;
+  const { user, db } = await caller(req);
+  await limit(user.id, "api_request", 20, 3600);
+  const b = await body<Body>(req);
+  const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  if (!Number.isInteger(b.qty) || b.qty! < 1 || b.qty! > 20) throw new HttpError(400, "Quantity must be between 1 and 20.");
+  if (b.method !== "pickup" && b.method !== "dropoff") throw new HttpError(400, "Choose pickup or drop-off.");
+  if (typeof b.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(b.date)) throw new HttpError(400, "Pick a date.");
+  const lat = num(b.buyerLat), lng = num(b.buyerLng);
+  if (lat === null || lng === null || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new HttpError(400, "Set your area first.");
   const id = await rpc<string>(db, "create_request", {
-    p_product_id: b.productId, p_qty: b.qty, p_method: b.method, p_date: b.date, p_slot: b.slot,
-    p_note: b.note, p_buyer_name: b.buyerName, p_buyer_town: b.buyerTown,
-    p_buyer_lat: b.buyerLat, p_buyer_lng: b.buyerLng, p_dropoff_address: b.dropoffAddress,
+    p_product_id: uuid(b.productId), p_qty: b.qty, p_method: b.method, p_date: b.date, p_slot: text(b.slot, 80),
+    p_note: text(b.note, 500), p_buyer_name: text(b.buyerName, 80), p_buyer_town: text(b.buyerTown, 80),
+    p_buyer_lat: lat, p_buyer_lng: lng, p_dropoff_address: text(b.dropoffAddress, 200),
   });
 
   const r = await must(admin().from("requests")

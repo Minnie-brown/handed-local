@@ -173,6 +173,8 @@ export interface Viewer {
   email: string | null;
   displayName: string;
   isAdmin: boolean;
+  /** An admin who still has to enter their 2-step sign-in code this session. */
+  adminNeedsCode?: boolean;
 }
 
 export interface DataStore {

@@ -46,7 +46,7 @@ export function Header() {
   if (signedIn) links.push(["/requests", "My requests", data?.unseen ?? 0]);
   if (data?.hasShop) links.push(["/hub", "Seller hub", data?.pending ?? 0]);
   links.push(["/how-it-works", "How it works", 0]);
-  if (data?.viewer.isAdmin) links.push(["/admin", "Review shops", data.toReview]);
+  if (data?.viewer.isAdmin || data?.viewer.adminNeedsCode) links.push(["/admin", "Review shops", data.toReview]);
   const badge = (data?.unseen ?? 0) + (data?.pending ?? 0) + (data?.toReview ?? 0);
 
   const nav = (

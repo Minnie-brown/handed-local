@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { AdminTwoStep } from "@/components/AdminTwoStep";
 import { niceDate, shopIsOpen } from "@/lib/plan";
 import { useApp, useLoad } from "@/lib/store-context";
 import type { AdminShop, ReviewStatus } from "@/lib/types";
@@ -22,6 +23,7 @@ export default function AdminPage() {
   if (error) return <div className="err">{error}</div>;
   if (!data) return <div className="card loading">Loading…</div>;
   if (!data.viewer.signedIn) return <div className="card empty"><Link href="/login?next=/admin">Sign in</Link> to review shops.</div>;
+  if (data.viewer.adminNeedsCode) return <AdminTwoStep />;
   if (!data.viewer.isAdmin)
     return <div className="card empty">This page is for Handed Local admins. See docs/SETUP.md, &quot;Make yourself an admin&quot;.</div>;
 

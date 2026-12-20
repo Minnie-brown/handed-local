@@ -134,16 +134,19 @@ export function createLiveStore(url: string, key: string, payments = false): Dat
     async getViewer(): Promise<Viewer> {
       const user = (await sb.auth.getSession()).data.session?.user;
       if (!user) return { signedIn: false, userId: null, email: null, displayName: "", isAdmin: false };
-      const [prof, admin] = await Promise.all([
+      const [prof, status] = await Promise.all([
         sb.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
-        sb.rpc("is_admin"),
+        sb.rpc("admin_status"),
       ]);
+      // Before the security update (0008) is run, fall back to the older check.
+      const adminState = status.error ? ((await sb.rpc("is_admin")).data === true ? "yes" : "no") : String(status.data);
       return {
         signedIn: true,
         userId: user.id,
         email: user.email ?? null,
         displayName: prof.data?.display_name || (user.email ?? "").split("@")[0],
-        isAdmin: admin.data === true,
+        isAdmin: adminState === "yes",
+        adminNeedsCode: adminState === "needs_code",
       };
     },
     async listSellers() {
