@@ -1,10 +1,11 @@
 // Seller hub: start or continue Stripe payout setup. Returns a one-time Stripe link.
-import { admin, caller, handle, json, must, ownShop, siteOrigin, stripe } from "@/lib/server";
+import { admin, caller, handle, json, must, ownShop, siteOrigin, stripe, limit } from "@/lib/server";
 
 export const runtime = "nodejs";
 
 export const POST = handle(async (req: Request) => {
   const { user } = await caller(req);
+  await limit(user.id, "stripe_link", 20, 3600);
   const shop = await ownShop(user.id);
   const origin = siteOrigin(req);
 

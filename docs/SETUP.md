@@ -125,6 +125,7 @@ setups don't need them because `setup.sql` already includes everything.
 | Juried shops and Maker plan | [`supabase/migrations/0005_jury_and_plan.sql`](../supabase/migrations/0005_jury_and_plan.sql) |
 | Card payment required for every order | [`supabase/migrations/0006_cards_required.sql`](../supabase/migrations/0006_cards_required.sql) |
 | Pay up front + hand-off photos | [`supabase/migrations/0007_handoff_photos.sql`](../supabase/migrations/0007_handoff_photos.sql) |
+| Security: admin 2-step code, rate limits | [`supabase/migrations/0008_security.sql`](../supabase/migrations/0008_security.sql) |
 
 ## Make yourself an admin (to review new shops)
 

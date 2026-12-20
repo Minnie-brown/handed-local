@@ -1,7 +1,5 @@
 // Placeholder illustrations for items without photos (ported from the prototype).
 
-const HEX = /^#[0-9a-fA-F]{6}$/;
-
 const ART: Record<string, (c: string) => string> = {
   gift: (c) => `<rect x="22" y="40" width="56" height="40" rx="4" fill="${c}"/><rect x="18" y="32" width="64" height="12" rx="3" fill="${c}" opacity=".8"/><rect x="46" y="32" width="8" height="48" fill="#fff" opacity=".85"/><path d="M50 32c-8-14-22-8-12 0M50 32c8-14 22-8 12 0" stroke="${c}" stroke-width="4" fill="none"/>`,
   sweater: (c) => `<path d="M34 22l-18 10 6 18 10-4v36h36V46l10 4 6-18-18-10c-3 7-9 10-16 10s-13-3-16-10z" fill="${c}"/><path d="M40 52h20M42 60h16" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
@@ -31,6 +29,8 @@ const ART: Record<string, (c: string) => string> = {
   honey: (c) => `<rect x="30" y="32" width="40" height="48" rx="8" fill="${c}"/><rect x="28" y="22" width="44" height="12" rx="3" fill="#7c5a10"/><path d="M42 50l8-5 8 5v10l-8 5-8-5z" fill="#fff" opacity=".7"/>`,
   beads: (c) => `${Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * 6.283;return `<circle cx="${50+26*Math.cos(a)}" cy="${52+26*Math.sin(a)}" r="6" fill="${i%3?c:'#ffb400'}"/>`}).join('')}`};
 
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
 export function ProductArt({ kind, color, bg, imageUrl, alt }: { kind: string; color: string; bg: string; imageUrl?: string | null; alt?: string }) {
   if (imageUrl) {
     // eslint-disable-next-line @next/next/no-img-element
@@ -38,7 +38,7 @@ export function ProductArt({ kind, color, bg, imageUrl, alt }: { kind: string; c
   }
   const c = HEX.test(color) ? color : "#e5337a";
   const b = HEX.test(bg) ? bg : "#ffe1ec";
-  const draw = ART[kind] ?? ART.gift;
+  const draw = Object.hasOwn(ART, kind) ? ART[kind] : ART.gift;
   return (
     <svg viewBox="0 0 100 100" aria-hidden="true" className="art" dangerouslySetInnerHTML={{ __html: `<rect width="100" height="100" fill="${b}"/>${draw(c)}` }} />
   );

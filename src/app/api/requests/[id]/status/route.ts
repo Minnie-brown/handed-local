@@ -1,7 +1,7 @@
 // Move a request along (accept, decline, ready, handed over, cancel) and keep the money in step.
 // Buyers pay when they request. Handed over needs the maker's hand-off photo.
 // Decline or cancel refunds the payment (or releases an older card hold).
-import { admin, caller, handle, HttpError, json, must, rpc, stripe } from "@/lib/server";
+import { admin, body, caller, handle, HttpError, json, limit, must, rpc, stripe, uuid } from "@/lib/server";
 
 export const runtime = "nodejs";
 
@@ -9,8 +9,12 @@ const ACTIONS = new Set(["accept", "decline", "ready", "complete", "cancel"]);
 
 export const POST = handle(async (req: Request, ctx: { params: Promise<{ id: string }> }) => {
   const { user, db } = await caller(req);
-  const { id } = await ctx.params;
-  const { action, reply = "", photoPath } = (await req.json()) as { action: string; reply?: string; photoPath?: string };
+  await limit(user.id, "api_status", 120, 3600);
+  const id = uuid((await ctx.params).id, "request");
+  const b = await body<{ action: string; reply: string; photoPath: string }>(req);
+  const action = String(b.action ?? "");
+  const reply = typeof b.reply === "string" ? b.reply.slice(0, 500) : "";
+  const photoPath = b.photoPath;
   if (!ACTIONS.has(action)) throw new HttpError(400, "Unknown action.");
 
   const r = await must(admin().from("requests")

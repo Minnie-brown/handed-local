@@ -15,7 +15,8 @@ export default function LoginPage() {
 }
 
 function safeNext(v: string | null) {
-  return v && v.startsWith("/") && !v.startsWith("//") ? v : "/";
+  // Only paths on this site (no "//other-site" or "/\\other-site" tricks).
+  return v && /^\/(?![\/\\])[^\s\\]*$/.test(v) ? v : "/";
 }
 
 function Login() {
@@ -93,7 +94,7 @@ function Login() {
         <label>Your name (shown to makers)<input required maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="First name and last initial" /></label>
       )}
       <label>Email<input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-      <label>Password<input type="password" required minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+      <label>Password<input type="password" required minLength={mode === "signup" ? 10 : 8} maxLength={128} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} /></label>
       {err && <div className="err">{err}</div>}
       {info && <div className="note">{info}</div>}
       <button className="btn hot" type="submit" disabled={busy}>{mode === "signup" ? "Create account" : "Sign in"}</button>

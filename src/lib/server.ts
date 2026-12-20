@@ -68,11 +68,54 @@ export async function caller(req: Request): Promise<{ user: User; db: SupabaseCl
   return { user: data.user, db };
 }
 
+const LIVE_SITE = "https://www.handedlocal.com";
+
+/**
+ * The address Stripe sends people back to. Never taken from what the visitor's browser
+ * claims the site is called, so a trick request can't send someone to a look-alike site.
+ */
 export function siteOrigin(req: Request): string {
   const configured = env("NEXT_PUBLIC_SITE_URL").replace(/\/$/, "");
   if (configured) return configured;
-  const u = new URL(req.url);
-  return `${req.headers.get("x-forwarded-proto") ?? u.protocol.replace(":", "")}://${req.headers.get("x-forwarded-host") ?? u.host}`;
+  if (env("VERCEL_ENV") === "production") return LIVE_SITE;
+  const vercelHost = env("VERCEL_BRANCH_URL") || env("VERCEL_URL");
+  if (vercelHost) return `https://${vercelHost}`;
+  return new URL(req.url).origin; // running on your own computer
+}
+
+/**
+ * Rate limit: at most `max` tries per `windowSeconds` for this person and action.
+ * Counted in the database, so it holds across all of Vercel's servers.
+ */
+export async function limit(userId: string, action: string, max: number, windowSeconds: number) {
+  const { data, error } = await admin().rpc("take_rate_limit", {
+    p_bucket: action, p_key: userId, p_max: max, p_window_seconds: windowSeconds,
+  });
+  if (error) {
+    if (/take_rate_limit/.test(error.message) || error.code === "PGRST202" || error.code === "42883")
+      throw new HttpError(503, "The database is missing the security update. In Supabase SQL Editor, run supabase/migrations/0008_security.sql.");
+    throw Object.assign(new Error(error.message), { code: error.code });
+  }
+  if (data !== true) throw new HttpError(429, "Too many tries in a short time. Please wait a few minutes and try again.");
+}
+
+/** Read a JSON body, refusing anything huge or not JSON. */
+export async function body<T>(req: Request, maxBytes = 8_000): Promise<Partial<T>> {
+  const text = await req.text();
+  if (text.length > maxBytes) throw new HttpError(413, "That request is too large.");
+  try {
+    const v = JSON.parse(text || "{}");
+    if (!v || typeof v !== "object" || Array.isArray(v)) throw new Error();
+    return v as Partial<T>;
+  } catch {
+    throw new HttpError(400, "That request couldn't be read.");
+  }
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function uuid(v: unknown, what = "item"): string {
+  if (typeof v !== "string" || !UUID.test(v)) throw new HttpError(400, `That ${what} wasn't found.`);
+  return v;
 }
 
 export function json(data: unknown, status = 200) {
@@ -116,14 +159,20 @@ function explain(e: unknown): string {
     // Stripe's own messages are written for people (e.g. Connect not finished) and contain no secrets.
     return `Stripe said: ${msg || "an unknown error"}`;
   }
-  if (msg) return `Server error: ${msg.slice(0, 200)}`;
-  return "Something went wrong. Please try again.";
+  // Anything else: don't show internal details to visitors. The full error is in Vercel's logs.
+  return "Something went wrong on our side. Please try again in a minute.";
 }
 
 /** Run a database function as the caller; database rule errors pass through as readable messages. */
 export async function rpc<T>(db: SupabaseClient, fn: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await db.rpc(fn, args);
-  if (error) throw new HttpError(400, error.message);
+  if (error) {
+    // Rules written in our database functions are plain sentences meant for people (code P0001).
+    if (error.code === "P0001") throw new HttpError(400, error.message);
+    if (error.code === "23514" || error.code === "22001") throw new HttpError(400, "Some details are too long or not allowed. Please shorten them and try again.");
+    if (error.code === "42501") throw new HttpError(403, "You don't have permission to do that.");
+    throw Object.assign(new Error(error.message), { code: error.code });
+  }
   return data as T;
 }
 

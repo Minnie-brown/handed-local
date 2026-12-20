@@ -53,10 +53,13 @@ select create_request(:'alice_mug',1,'pickup',current_date+2,'Any day','','Bob',
 reset role;
 insert into admins (user_id) values ('00000000-0000-0000-0000-00000000000c'); -- carol is an admin
 set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
-select is_admin() as carol_is_admin;
+select is_admin() as carol_admin_without_code_expect_f, admin_status() as expect_needs_code;
+select review_shop((select id from sellers where slug='alice-shop'),'approved','x'); -- expect only admins (no 2-step code yet)
+set request.jwt.claims = '{"aal":"aal2"}';
+select is_admin() as carol_is_admin, admin_status() as expect_yes;
 select name, review_status, owner_email, links, product_count from admin_shops() where slug='alice-shop';
 select review_shop((select id from sellers where slug='alice-shop'),'approved','Welcome!');
-reset role;
+reset role; reset request.jwt.claims;
 select review_status, plan_status, trial_ends_at between now() + interval '89 days' and now() + interval '91 days' as trial_90_days from sellers where slug='alice-shop';
 \echo '--- cards required: approved but no payouts yet stays hidden'
 set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
