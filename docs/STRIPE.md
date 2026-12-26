@@ -16,9 +16,10 @@ mode** first. Nothing real is charged in test mode.
 4. At hand-off the maker taps **Take hand-off photo** and snaps a photo of the
    item at the pickup spot or the buyer's door. The photo is saved privately
    (only that maker and buyer can see it) as proof of delivery, and the order
-   is marked complete. The maker gets the full total (sent to their Stripe
-   balance when the buyer pays). There's no fee
-   per sale (makers pay the monthly plan instead). Stripe's own processing fee
+   is marked complete. The maker gets the total minus Handed Local's 8% sale
+   fee on the item price (sent to their Stripe balance when the buyer pays).
+   No sale fee during a maker's 3 free months, none on drop-off charges, and
+   none for the founding LULILY shop. Stripe's own processing fee
    (about 2.9% + 30¢ in the US) is paid by Handed Local's Stripe account, and
    isn't returned by Stripe when an order is refunded.
 
@@ -95,7 +96,7 @@ This lets Stripe tell the app when a card is held, charged or released.
    | `STRIPE_WEBHOOK_SECRET` | the `whsec_…` from Part 4 |
    | `SUPABASE_SECRET_KEY` | the `sb_secret_…` from Part 3 |
    | `NEXT_PUBLIC_SITE_URL` | `https://www.handedlocal.com` |
-   | `PLATFORM_FEE_PERCENT` | optional. Leave it out: there's no fee per sale. Only set it if you later want a cut of each card sale, e.g. `3`. |
+   | `PLATFORM_FEE_PERCENT` | optional. Leave it out to use the standard 8% sale fee. Set a number only to change it (`0` turns it off). |
 
 3. Go to **Deployments**, open the menu (**⋯**) on the newest one and click
    **Redeploy**. New keys only take effect after a redeploy.
@@ -118,9 +119,10 @@ This lets Stripe tell the app when a card is held, charged or released.
 6. Try a refund: send another request, then **Decline** it. In Stripe →
    **Payments**, it shows as refunded.
 
-## Part 6b. The Maker plan ($19.99 a month)
+## Part 6b. The Maker plan ($9.99 a month + 8% per sale)
 
-Makers get 3 free months from the day you approve them, then $19.99 a month.
+Makers get 3 completely free months from the day you approve them (no plan
+charge and no sale fee). After that it's $9.99 a month plus 8% of each sale.
 In the Seller hub they tap **Add a card**, which opens a Stripe checkout page.
 Stripe keeps the rest of their free months as a trial, then charges monthly.
 
@@ -145,7 +147,7 @@ secret key) into a chat, an email or a file. Only type it into Vercel.
 
 1. **Activate Stripe.** In Stripe, switch the **Test mode** toggle off. Stripe
    asks you to finish your account: business details, your ID, and the bank
-   account where Handed Local's own money (the $19.99 plans) goes.
+   account where Handed Local's own money (plans and sale fees) goes.
 2. **Finish Connect in live mode.** Go to **Connect** and complete the
    platform profile Stripe shows you (same answers as in test mode: makers get
    Express accounts and Handed Local is the platform). Add your logo and pink
@@ -162,7 +164,7 @@ secret key) into a chat, an email or a file. Only type it into Vercel.
 5. **Save the Customer portal.** **Settings → Billing → Customer portal**
    (live mode). Turn on "Cancel subscriptions" and "Update payment methods",
    then press **Save**. Live mode has its own copy of this setting.
-6. **Nothing to create for the plan.** The app makes the $19.99/month price
+6. **Nothing to create for the plan.** The app makes the $9.99/month price
    itself, so you don't need to add a product or price in Stripe.
 7. **Put the live values in Vercel.** Project → **Settings → Environment
    Variables**, edit these three (Production):
@@ -172,7 +174,7 @@ secret key) into a chat, an email or a file. Only type it into Vercel.
    | `STRIPE_SECRET_KEY` | `sk_live_…` (mark Sensitive) |
    | `STRIPE_WEBHOOK_SECRET` | live `whsec_…` (mark Sensitive) |
 
-   Leave `PLATFORM_FEE_PERCENT` unset (no fee per sale). Leave the Supabase
+   Leave `PLATFORM_FEE_PERCENT` unset (the standard 8% sale fee). Leave the Supabase
    values as they are.
 8. **Redeploy.** **Deployments → ⋯ on the newest → Redeploy.** Keys only take
    effect after a redeploy.

@@ -84,6 +84,7 @@ const toRequest = (r: Row): RequestView => ({
   dropoffAddress: r.dropoff_address,
   itemPriceCents: r.item_price_cents,
   feeCents: r.fee_cents,
+  platformFeeCents: r.platform_fee_cents ?? 0,
   status: r.status,
   paymentStatus: r.payment_status ?? "none",
   sellerReply: r.seller_reply,

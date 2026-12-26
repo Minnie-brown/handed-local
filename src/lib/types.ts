@@ -83,6 +83,8 @@ export interface RequestView {
   dropoffAddress: string;
   itemPriceCents: number;
   feeCents: number;
+  /** Handed Local's sale fee taken from the maker's payout (card orders). */
+  platformFeeCents?: number;
   status: Status;
   paymentStatus: PaymentStatus;
   sellerReply: string;

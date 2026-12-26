@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { niceDate } from "@/lib/plan";
-import { FREE_MONTHS, PLAN_PRICE } from "@/lib/pricing";
+import { FREE_MONTHS, PLAN_PRICE, SALE_FEE_PERCENT } from "@/lib/pricing";
 import { useApp } from "@/lib/store-context";
 import type { Seller } from "@/lib/types";
 import { errorText } from "@/lib/util";
@@ -65,11 +65,11 @@ export function PlanCard({ s }: { s: Seller }) {
     body = "Your shop is on the map with no monthly plan.";
   } else if (s.planStatus === "active") {
     title = "Maker plan active";
-    body = `${PLAN_PRICE} a month. Your shop is on the map.`;
+    body = `${PLAN_PRICE} a month, plus ${SALE_FEE_PERCENT}% of each sale. Your shop is on the map.`;
     action = manage;
   } else if (s.planStatus === "trialing") {
     title = `Free until ${until}`;
-    body = `Your card is saved. The Maker plan starts on ${until} at ${PLAN_PRICE} a month.`;
+    body = `Your card is saved. The Maker plan starts on ${until}: ${PLAN_PRICE} a month plus ${SALE_FEE_PERCENT}% of each sale.`;
     action = manage;
   } else if (s.planStatus === "past_due") {
     tone = "bad";
@@ -81,7 +81,7 @@ export function PlanCard({ s }: { s: Seller }) {
     title = `Free until ${until}`;
     body = s.planStatus === "canceled"
       ? `Your plan is cancelled. Your shop stays on the map until ${until}.`
-      : `Add a card now so your shop stays on the map after that. You won't be charged until ${until}, then it's ${PLAN_PRICE} a month. Cancel any time.`;
+      : `Add a card now so your shop stays on the map after that. You won't be charged until ${until}, then it's ${PLAN_PRICE} a month plus ${SALE_FEE_PERCENT}% of each sale. Cancel any time.`;
     action = start(s.planStatus === "canceled" ? "Restart my plan" : "Add a card");
   } else {
     tone = "bad";

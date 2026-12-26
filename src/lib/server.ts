@@ -13,11 +13,8 @@ const SUPABASE_SECRET_KEY = env("SUPABASE_SECRET_KEY") || env("SUPABASE_SERVICE_
 const STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY");
 export const STRIPE_WEBHOOK_SECRET = env("STRIPE_WEBHOOK_SECRET");
 
-/**
- * Optional platform cut of each card sale, in percent. Off by default: makers pay the
- * monthly plan instead, and Handed Local covers Stripe's processing fee.
- */
-export const PLATFORM_FEE_PERCENT = Math.min(50, Math.max(0, Number(env("PLATFORM_FEE_PERCENT") || 0)));
+/** Handed Local's cut of each card sale, in percent (see src/lib/pricing.ts). Handed Local covers Stripe's processing fee. */
+export { SALE_FEE_PERCENT as PLATFORM_FEE_PERCENT, SALE_FEE_DURING_FREE_MONTHS } from "./pricing";
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) {
