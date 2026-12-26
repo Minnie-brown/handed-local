@@ -126,6 +126,7 @@ setups don't need them because `setup.sql` already includes everything.
 | Card payment required for every order | [`supabase/migrations/0006_cards_required.sql`](../supabase/migrations/0006_cards_required.sql) |
 | Pay up front + hand-off photos | [`supabase/migrations/0007_handoff_photos.sql`](../supabase/migrations/0007_handoff_photos.sql) |
 | Security: admin 2-step code, rate limits | [`supabase/migrations/0008_security.sql`](../supabase/migrations/0008_security.sql) |
+| Remove shop (Review shops page) | [`supabase/migrations/0009_remove_shop.sql`](../supabase/migrations/0009_remove_shop.sql) |
 
 ## Make yourself an admin (to review new shops)
 

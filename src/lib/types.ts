@@ -203,6 +203,8 @@ export interface DataStore {
   /** Admin review of new shops. */
   listAllShops(): Promise<AdminShop[]>;
   reviewShop(sellerId: string, decision: ReviewStatus, note: string): Promise<void>;
+  /** Admin: delete a shop completely. Returns notes about anything that needs a manual step. */
+  removeShop(sellerId: string): Promise<string[]>;
   myRequests(): Promise<RequestView[]>;
   markMyRequestsSeen(): Promise<void>;
   /** Shops the viewer can manage. Demo: every shop. Live: the one they own. */

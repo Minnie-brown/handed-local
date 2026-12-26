@@ -14,3 +14,4 @@ psql -d "$DB" -f supabase/tests/20_payment_rules.sql
 psql -d "$DB" -f supabase/tests/30_photo_rules.sql
 psql -d "$DB" -f supabase/tests/40_handoff_rules.sql
 psql -d "$DB" -f supabase/tests/50_security_limits.sql
+psql -d "$DB" -f supabase/tests/60_remove_shop.sql

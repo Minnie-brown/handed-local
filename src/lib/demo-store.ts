@@ -309,6 +309,16 @@ export function createDemoStore(): DataStore {
       }
       save();
     },
+    async removeShop(sellerId) {
+      const st = load();
+      const open = st.requests.filter((r) => r.sellerId === sellerId && ["pending", "accepted", "ready"].includes(r.status)).length;
+      if (open) throw new Error(`This shop has ${open} order(s) still in progress. Decline or finish them first (the buyer is refunded when declined), then remove the shop.`);
+      st.requests = st.requests.filter((r) => r.sellerId !== sellerId);
+      st.sellers = st.sellers.filter((s) => s.id !== sellerId);
+      delete st.applications![sellerId];
+      save();
+      return [];
+    },
     async signOut() {},
     resetDemo() {
       state = freshState();
