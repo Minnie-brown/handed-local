@@ -30,6 +30,10 @@ export function Footer() {
             ? "Exact pickup spots are shared only after a maker accepts your request."
             : "Demo mode. The buyers and requests are sample data. Nothing is charged or sent."}
         </p>
+        <p className="fine made-by">
+          © {new Date().getFullYear()} Handed Local. Created by{" "}
+          <a href="https://lulilydesigns.com" target="_blank" rel="noopener noreferrer">LULILY</a>.
+        </p>
       </div>
     </footer>
   );
