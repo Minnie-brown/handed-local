@@ -237,6 +237,7 @@ footer .bar a{color:var(--ink);font-weight:700;text-decoration:none}
 footer .bar a:hover{color:var(--hot)}
 footer .links{display:flex;gap:8px 20px;flex-wrap:wrap}
 footer .fine{flex:1 1 100%;font-size:14px}
+footer .made-by{margin-top:-4px}
 
 /* ---------- How it works ---------- */
 .info{display:grid;gap:24px}
