@@ -299,6 +299,11 @@ export function createLiveStore(url: string, key: string, payments = false): Dat
       check(await sb.rpc("review_shop", { p_seller_id: sellerId, p_decision: decision, p_note: note }));
       notify();
     },
+    async removeShop(sellerId) {
+      const res = await api<{ problems?: string[] }>(`/api/admin/shops/${encodeURIComponent(sellerId)}/remove`);
+      notify();
+      return res.problems ?? [];
+    },
     async signOut() {
       await sb.auth.signOut();
       notify();

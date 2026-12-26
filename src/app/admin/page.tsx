@@ -50,6 +50,18 @@ function Review({ x }: { x: AdminShop }) {
   const { store, toast } = useApp();
   const [note, setNote] = useState(x.reviewNote);
   const [busy, setBusy] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+
+  async function remove() {
+    setBusy(true);
+    try {
+      const problems = await store.removeShop(x.id);
+      toast(problems.length ? `${x.name} was removed. ${problems.join(" ")}` : `${x.name} was removed completely.`);
+    } catch (e) {
+      toast(errorText(e));
+      setBusy(false);
+    }
+  }
 
   async function decide(d: ReviewStatus) {
     setBusy(true);
@@ -95,7 +107,21 @@ function Review({ x }: { x: AdminShop }) {
         {x.reviewStatus !== "approved" && <button className="btn ok" disabled={busy} onClick={() => decide("approved")}>Approve</button>}
         {x.reviewStatus !== "rejected" && <button className="btn no" disabled={busy} onClick={() => decide("rejected")}>Don&apos;t approve</button>}
         {x.reviewStatus !== "pending" && <button className="btn alt" disabled={busy} onClick={() => decide("pending")}>Move back to waiting</button>}
+        {!confirmRemove && <button className="btn no" disabled={busy} onClick={() => setConfirmRemove(true)}>Remove shop…</button>}
       </div>
+      {confirmRemove && (
+        <div className="note remove-confirm" role="alert">
+          <p style={{ margin: "0 0 8px" }}>
+            <b>Remove {x.name} completely?</b> This deletes the shop, its {x.productCount} item{x.productCount === 1 ? "" : "s"}, its photos,
+            its application and its order history, and cancels its Maker plan. It can&apos;t be undone. The maker&apos;s account stays, so they can still
+            shop as a buyer, and their Stripe payout account stays theirs.
+          </p>
+          <div className="acts">
+            <button className="btn" disabled={busy} onClick={remove}>{busy ? "Removing…" : "Yes, remove forever"}</button>
+            <button className="btn alt" disabled={busy} onClick={() => setConfirmRemove(false)}>Keep shop</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
