@@ -6,7 +6,7 @@ import { useState } from "react";
 import { CATEGORIES, TOWNS } from "@/lib/sample-data";
 import { useApp, useLoad } from "@/lib/store-context";
 import { errorText } from "@/lib/util";
-import { FREE_MONTHS, PLAN_PRICE } from "@/lib/pricing";
+import { FREE_MONTHS, PLAN_PRICE, SALE_FEE_PERCENT } from "@/lib/pricing";
 
 // Shops appear on the map near their town center, nudged a little, so a maker's
 // home is never pinpointed. The exact pickup address is set separately and kept private.
@@ -59,7 +59,7 @@ export default function JoinPage() {
     <form className="card f auth" onSubmit={submit}>
       <h2 className="sec" style={{ margin: 0 }}>Apply to sell</h2>
       <p style={{ margin: 0 }}>Handed Local is juried: every shop is handmade and reviewed before it appears to buyers. We usually reply within a few days.</p>
-      <p className="meta" style={{ margin: 0 }}>Once you&apos;re approved, your first {FREE_MONTHS} months are free, then {PLAN_PRICE} a month. <Link href="/how-it-works">See how it works</Link>.</p>
+      <p className="meta" style={{ margin: 0 }}>Once you&apos;re approved, your first {FREE_MONTHS} months are completely free (no plan, no sale fees). After that it&apos;s {PLAN_PRICE} a month, plus {SALE_FEE_PERCENT}% of each sale. <Link href="/how-it-works">See how it works</Link>.</p>
       <label>Shop name<input required maxLength={80} value={f.name} onChange={(e) => set({ name: e.target.value })} placeholder="Your shop name" /></label>
       <div className="row">
         <label>Town<select value={f.town} onChange={(e) => set({ town: e.target.value })}>{TOWNS.map((t) => <option key={t[0]}>{t[0]}</option>)}</select></label>

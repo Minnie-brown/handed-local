@@ -1,6 +1,6 @@
 // Buyer sends a request. The database checks the rules and works out the fee.
 // If the shop takes cards, we also start a card hold and return its client secret.
-import { admin, body, caller, handle, HttpError, json, limit, must, PLATFORM_FEE_PERCENT, rpc, stripe, uuid } from "@/lib/server";
+import { admin, body, caller, handle, HttpError, json, limit, must, PLATFORM_FEE_PERCENT, rpc, SALE_FEE_DURING_FREE_MONTHS, stripe, uuid } from "@/lib/server";
 
 export const runtime = "nodejs";
 
@@ -27,17 +27,22 @@ export const POST = handle(async (req: Request) => {
   });
 
   const r = await must(admin().from("requests")
-    .select("id, qty, item_price_cents, fee_cents, payment_status, seller_id, seller:sellers(name), product:products(name)")
+    .select("id, qty, item_price_cents, fee_cents, payment_status, seller_id, seller:sellers(name, plan_status, trial_ends_at), product:products(name)")
     .eq("id", id).single()) as unknown as {
       id: string; qty: number; item_price_cents: number; fee_cents: number; payment_status: string; seller_id: string;
-      seller: { name: string } | null; product: { name: string } | null;
+      seller: { name: string; plan_status: string; trial_ends_at: string | null } | null; product: { name: string } | null;
     };
   if (r.payment_status !== "awaiting") return json({ requestId: id });
 
   try {
     const acct = await must(admin().from("seller_stripe").select("stripe_account_id").eq("seller_id", r.seller_id).single()) as { stripe_account_id: string };
     const amount = r.item_price_cents * r.qty + r.fee_cents;
-    const fee = Math.round((amount * PLATFORM_FEE_PERCENT) / 100);
+    // Handed Local's sale fee, on the item price only (not the drop-off fee).
+    // Founding shops pay none. During the free months it applies unless switched off.
+    const inFreeMonths = r.seller?.plan_status !== "active" && r.seller?.plan_status !== "past_due"
+      && !!r.seller?.trial_ends_at && new Date(r.seller.trial_ends_at).getTime() > Date.now();
+    const feePercent = r.seller?.plan_status === "exempt" || (inFreeMonths && !SALE_FEE_DURING_FREE_MONTHS) ? 0 : PLATFORM_FEE_PERCENT;
+    const fee = Math.round((r.item_price_cents * r.qty * feePercent) / 100);
     const pi = await stripe().paymentIntents.create(
       {
         amount,

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FREE_MONTHS, PLAN_PRICE } from "@/lib/pricing";
+import { FREE_MONTHS, PLAN_PRICE, SALE_FEE_DURING_FREE_MONTHS, SALE_FEE_PERCENT } from "@/lib/pricing";
 
 export const metadata: Metadata = { title: "How it works · Handed Local" };
 
 // Read on the server when the site is built, so it always matches the real fee.
-const FEE = Math.min(50, Math.max(0, Number(process.env.PLATFORM_FEE_PERCENT || 0)));
+const FEE = SALE_FEE_PERCENT;
 
 const FAQ: [string, React.ReactNode][] = [
   ["Do buyers pay anything to use Handed Local?", "No. Buyers pay only the maker's price, plus a drop-off fee if they choose drop-off. There's no shipping and no service fee."],
@@ -14,7 +14,10 @@ const FAQ: [string, React.ReactNode][] = [
   ["How do makers get paid?", "Through Stripe, the same payment company used by millions of online shops. Every order is paid by card in the app. Makers connect a free Stripe account from the Seller hub, and the money from each hand-off goes to their bank."],
   ["Is Handed Local juried?", "Yes. Every maker applies and is reviewed before their shop appears on the map, so everything you find here is handmade by a local maker. Resellers and mass-produced goods aren't accepted."],
   ["When do the free months start?", `On the day a maker's shop is approved. After ${FREE_MONTHS} months the plan is ${PLAN_PRICE} a month, and makers add a card in the Seller hub to keep their shop on the map.`],
-  ["Can makers cancel the plan?", `Yes, any time from the Seller hub. Nothing is charged during the first ${FREE_MONTHS} months.`],
+  ["Can makers cancel the plan?", `Yes, any time from the Seller hub. ${SALE_FEE_DURING_FREE_MONTHS ? "The monthly plan isn't charged" : "Nothing is charged, no plan and no sale fees,"} during the first ${FREE_MONTHS} months.`],
+  ...(FEE > 0
+    ? [["What is the sale fee?", `Handed Local keeps ${FEE}% of the item price on each card order${SALE_FEE_DURING_FREE_MONTHS ? ", including during the free months" : " after the free months"}. It's taken out before the money reaches the maker's bank, and it isn't charged on the drop-off fee. Handed Local pays Stripe's card processing fees. If an order is refunded, the fee is refunded too.`] as [string, React.ReactNode]]
+    : []),
   ["Which areas are covered?", "We're starting in Monmouth County, New Jersey, around Hazlet, Keyport, Holmdel, Middletown and Red Bank, and growing town by town."],
 ];
 
@@ -68,8 +71,9 @@ export default function HowItWorks() {
           <div className="card price-card feature">
             <span className="kicker pink">Maker plan</span>
             <div className="big">{FREE_MONTHS} months free</div>
+            {!SALE_FEE_DURING_FREE_MONTHS && <p className="meta" style={{ margin: 0 }}>No monthly charge and no sale fees.</p>}
             <p className="meta">Juried: apply, and your free months start when you&apos;re approved.</p>
-            <p><b>Then {PLAN_PRICE} a month.</b> Cancel any time.</p>
+            <p><b>Then {PLAN_PRICE} a month{FEE > 0 ? ` + ${FEE}% per sale` : ""}.</b> Cancel any time.</p>
             <ul>
               <li>Your shop on the local map</li>
               <li>Unlimited items and photos</li>
@@ -77,7 +81,9 @@ export default function HowItWorks() {
               <li>Card payments paid out to your bank</li>
             </ul>
             {FEE > 0 ? (
-              <p className="meta">Card sales also have a {FEE}% fee.</p>
+              <p className="meta">
+                {FEE}% of the item price on each sale{SALE_FEE_DURING_FREE_MONTHS ? ", starting with your first sale" : " after the free months"}. No fee on drop-off charges, and Handed Local pays the card processing fees.
+              </p>
             ) : (
               <p className="meta">No fee per sale. You keep the full price of every order.</p>
             )}

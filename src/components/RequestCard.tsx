@@ -148,6 +148,14 @@ export function RequestCard({ r, forSeller }: { r: RequestView; forSeller: boole
               {saved > 0 ? <span className="save-note"> · saves about {money(saved)} on shipping</span> : null}
             </span>
           </li>
+          {forSeller && (r.platformFeeCents ?? 0) > 0 && (
+            <li>
+              <span className="k">You get</span>
+              <span>
+                <b>{money(total - (r.platformFeeCents ?? 0))}</b> after the {money(r.platformFeeCents ?? 0)} Handed Local fee
+              </span>
+            </li>
+          )}
         </ul>
         {forSeller && r.method === "dropoff" && r.dropoffAddress && r.status !== "declined" && r.status !== "cancelled" && (
           <div className="note"><b>Drop-off at:</b> {r.dropoffAddress}</div>

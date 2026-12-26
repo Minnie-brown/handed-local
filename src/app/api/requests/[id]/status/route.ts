@@ -62,7 +62,7 @@ export const POST = handle(async (req: Request, ctx: { params: Promise<{ id: str
     // Paid up front: give the buyer their money back, and take it back from the maker's payout.
     try {
       await stripe().refunds.create(
-        { payment_intent: r.payment_intent_id, reverse_transfer: true, metadata: { request_id: r.id } },
+        { payment_intent: r.payment_intent_id, reverse_transfer: true, refund_application_fee: true, metadata: { request_id: r.id } },
         { idempotencyKey: `refund-${r.id}` },
       );
     } catch (e) {
